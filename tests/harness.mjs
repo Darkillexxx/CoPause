@@ -137,7 +137,8 @@ export const embedded = (browser, page) => {
     const tab = (await chrome.tabs.query({})).find((t) => t.url === url);
     const actions = {
       state: () => { const v = document.querySelector('video'); return v && { paused: v.paused, time: v.currentTime, rate: v.playbackRate }; },
-      set: (key, value) => { const v = document.querySelector('video'); if (v) v[key] = value; }
+      set: (key, value) => { const v = document.querySelector('video'); if (v) v[key] = value; },
+      corner: () => { const r = document.querySelector('iframe')?.getBoundingClientRect(); return r && { x: r.x, y: r.y }; }
     };
     const frames = await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: actions[code], args: values });
     return frames.map((f) => f.result).find(Boolean);
@@ -146,8 +147,8 @@ export const embedded = (browser, page) => {
     state: () => run('state'),
     set: (key, value) => run('set', [key, value]),
     async click() {
-      const box = await page.locator('iframe').boundingBox();
-      await page.mouse.click(box.x + 300, box.y + 120);
+      const { x, y } = await run('corner');
+      await page.mouse.click(x + 300, y + 120);
     }
   };
 };
