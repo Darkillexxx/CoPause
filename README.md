@@ -1,64 +1,153 @@
-# CoPause: watch videos together with friends
+<p align="center">
+  <img src="extension/icons/128.png" width="96" alt="CoPause logo">
+</p>
 
-A browser extension for Chrome, Edge, Brave, Opera and Yandex Browser. Open a website and it opens for your friend too. Press pause and it pauses for both of you.
+<h1 align="center">CoPause</h1>
 
-Everyone loads the video straight from the site, so you keep full quality instead of a compressed Discord screen share.
+<p align="center">
+  Watch videos together with friends. Open a site and it opens for them too. Press pause and it pauses for everyone.
+</p>
 
-![The CoPause popup before and after joining a room](docs/popup.png)
+<p align="center">
+  <img src="docs/sync.png" alt="The same video in two browsers, paused at the same moment. Sam's screen says: Max paused" width="820">
+</p>
 
-## Features
+<p align="center">
+  <b><a href="https://github.com/Darkillexxx/CoPause/archive/refs/heads/main.zip">Download for Chrome, Edge, Brave and Opera</a></b> · no account needed
+</p>
 
-- Opens your tab for everyone in the room and follows the links you click.
-- Syncs play, pause, seeking and speed. Anyone in the room can control the video.
+## Why not just share the screen
+
+A Discord stream compresses the picture and only one person controls the video. With CoPause everyone plays the
+video from the site itself, in whatever quality the site gives them, and only small commands such as "pause at 12:36"
+travel between you.
+
+## What it does
+
+- Opens your tab for everyone in the room and follows the links you click. You can turn link following off.
+- Syncs play, pause, seeking and playback speed. Anyone in the room can control the video.
+- Shows who did what, for example "Max: paused", including in fullscreen.
+- Keeps everyone on the same moment: if someone falls behind by more than about 1.5 seconds, CoPause moves them to the
+  right place.
 - Finds the player even when it is embedded from another site.
-- Catches up after a page reload or a lost connection.
-- Needs no account, just a room code.
-- Available in 20 languages. Pick yours at the bottom of the popup.
+- Picks up where you were after a page reload or a lost connection.
+- Interface in 20 languages. English is the default, and each person can choose their own.
+
+<p align="center">
+  <img src="docs/popup.png" alt="The CoPause popup: creating or joining a room, and an open room" width="620">
+</p>
 
 ## Install
 
-1. Click **Code → Download ZIP** and unpack the archive into a folder you will keep.
-2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and choose the `extension` folder.
+Everyone who watches needs the extension. It takes about a minute.
+
+1. [Download the zip](https://github.com/Darkillexxx/CoPause/archive/refs/heads/main.zip) and unpack it to a folder that
+   stays: the browser loads the extension from there every time.
+2. Open `chrome://extensions` (`edge://extensions`, `brave://extensions` or `opera://extensions`).
+3. Turn on **Developer mode**, click **Load unpacked** and select the `extension` folder.
 4. Pin the CoPause icon to the toolbar.
 
-Everyone in the room needs the extension. It requires Chrome 116 or newer, or another Chromium browser. Firefox is not supported.
+CoPause needs Chrome 116 or newer, or a browser based on it. Firefox and Safari are not supported.
+
+To update, replace the files in the folder with the new version and click the reload button on the extension's card.
 
 ## Watch together
 
 1. Click **Create a room** and send the code to your friend.
-2. Your friend enters the code and clicks **Join**.
-3. Open a site with a video and click **Open this tab for my friend**.
+2. Your friend enters the code and clicks **Join**. You will see each other's names in the popup.
+3. Open a page with a video and click **Open this tab for my friend**.
 
-If you see "Click here to watch together" over the page, click it once. Browsers do not start video with sound until you click.
+From here on, use the player as usual. **Leave the room** ends the sync, and the tab stays open.
 
-## Limitations
+## What works where
 
-- This is an early version, tested on sample pages only. Popular sites may still have surprises. If something breaks, open an issue and name the site.
-- On paid sites, everyone needs their own account and subscription.
-- On Netflix, only play, pause and speed are synced, not seeking.
-- If a site switches episodes without changing the page address, everyone has to switch by themselves.
+| Site | Play, pause, speed | Seeking |
+|---|---|---|
+| Sites with a standard HTML5 player, including embedded ones | Yes | Yes |
+| Live streams | Yes | No, everyone stays at their own live position |
+| Netflix | Yes | No, its player breaks when an extension seeks |
+| Browser pages, extension stores, local files | No | No |
+
+CoPause is new. Sync has been tested between two browsers on sample pages, not yet on every popular site. If a site
+misbehaves, [open an issue](https://github.com/Darkillexxx/CoPause/issues/new) with its address.
+
+## FAQ
+
+<details>
+<summary><b>It says "Click here to watch together". Why?</b></summary>
+
+Browsers do not start video with sound until you interact with the page. One click is enough, and CoPause then jumps to
+the moment your friend is watching.
+</details>
+
+<details>
+<summary><b>The popup stays on "Connecting…"</b></summary>
+
+CoPause needs to reach at least one of its three servers, on ports 8084, 8884 and 8081. A company or school network, a
+VPN or a firewall may block them. Try another network, or turn the VPN off or on.
+</details>
+
+<details>
+<summary><b>Does my friend need their own account on the site?</b></summary>
+
+Yes, if the site asks for one. CoPause opens the same page but does not share your login or subscription.
+</details>
+
+<details>
+<summary><b>I switched to the next episode and my friend did not</b></summary>
+
+Some sites change the episode without changing the page address, so there is no link to follow. In that case each person
+switches the episode, and the sync continues.
+</details>
+
+<details>
+<summary><b>One of us got an ad</b></summary>
+
+YouTube ads are ignored: the ad plays on its own, and CoPause catches up when it ends. On other sites an ad inside the
+player may briefly pause the sync.
+</details>
 
 ## Privacy
 
-- People in the room receive your name, the address of the shared tab and the player state. Nothing is sent about your other tabs.
-- Commands travel through the public MQTT servers of EMQX, HiveMQ and Mosquitto. The content is encrypted (AES-GCM) with a key derived from the room code. The servers can see IP addresses and message times.
-- Anyone in the room can open websites in your shared tab, so give the code only to people you trust.
+- **What your friends receive:** your name, the address of the shared tab and the state of its player. Your other tabs
+  are never sent.
+- **What the servers see:** commands travel through the public MQTT servers of EMQX, HiveMQ and Mosquitto. The content is
+  encrypted with AES-GCM, using a key made from the room code, so the servers see only IP addresses, message times and
+  sizes.
+- **What stays on your device:** your name and language. The room is forgotten when the browser closes.
+- No analytics, no ads, no account.
+
+Anyone with the room code can open websites in your shared tab. Give it only to people you trust.
+
+## How it works
+
+| Part | What it does |
+|---|---|
+| Room | The 12-character code gives both the address of the room and the encryption key. The code itself is never sent |
+| Connection | Commands go to all three servers at once and duplicates are dropped, so one server can be down |
+| Order | Every action gets a number. If two people press something at the same time, everyone settles on the same result |
+| Player | The script is added only to the shared tab. It picks the largest visible video and tells your clicks from its own |
+| Drift | The last person who did something sends their position every few seconds, and the others adjust |
+
+```
+extension/
+  background.js   room, shared tab, order of actions
+  content.js      finds the player, applies and reports changes
+  net.js          MQTT over WebSocket, encryption
+  i18n.js         interface texts
+  popup.*         the popup window
+docs/             images for this page
+```
+
+There is nothing to build or install: edit the files and click the reload button on the extension's card.
 
 ## Languages
 
-English, العربية, Čeština, Deutsch, Español, Français, עברית, Magyar, Italiano, 한국어, Nederlands, Polski, Português (Brasil), Română, Русский, Srpski, Svenska, Türkçe, Українська, 中文 (简体).
+English, Arabic, Chinese (Simplified), Czech, Dutch, French, German, Hebrew, Hungarian, Italian, Korean, Polish,
+Portuguese (Brazil), Romanian, Russian, Serbian, Spanish, Swedish, Turkish and Ukrainian.
 
-Found a mistake in a translation? All texts are in `extension/i18n.js`.
+All texts are in `extension/i18n.js`. Corrections from native speakers are very welcome.
 
-## Project structure
+---
 
-| File | Purpose |
-| --- | --- |
-| `extension/background.js` | room, shared tab, order of actions |
-| `extension/content.js` | finds the player and controls it |
-| `extension/net.js` | MQTT connection and encryption |
-| `extension/i18n.js` | interface texts |
-| `extension/popup.*` | popup window |
-
-There is no build step. After a change, click **Reload** on the extensions page.
+CoPause is an independent project and is not affiliated with the sites and services named here.
