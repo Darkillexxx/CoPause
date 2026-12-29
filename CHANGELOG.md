@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The person who creates a room is its host, marked with a crown. The host can decide that only they control the video,
   and can make someone else the host. If the host leaves, the next person takes over.
 
+### Changed
+
+- The popup is more compact, and pages without a video are searched less often.
+
 ## [1.1.1] - 2026-12-29
 
 ### Changed

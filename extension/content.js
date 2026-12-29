@@ -44,7 +44,8 @@
 
   function allVideos() {
     const found = [...document.querySelectorAll('video')];
-    if (found.length || n % 3) return found;
+    // The slow search inside shadow DOM: often at first, rarely on pages that turn out to have no video
+    if (found.length || n % (n < 60 ? 3 : 15)) return found;
     const walk = (root) => {
       for (const el of root.querySelectorAll('*')) {
         const sr = el.shadowRoot;

@@ -36,7 +36,7 @@ async function everyLanguage(page, name) {
     assert.deepEqual(await broken(page), [], `${name}, ${lang}`);
     assert.equal(await page.evaluate(() => document.documentElement.dir), RTL.includes(lang) ? 'rtl' : 'ltr');
     const height = await page.evaluate(() => document.body.scrollHeight);
-    assert.ok(height <= 600, `${name}, ${lang}: ${height}px, the browser shows at most 600`);
+    assert.ok(height <= 585, `${name}, ${lang}: ${height}px. The browser shows at most 600, and other systems have wider fonts`);
   }
   await setLanguage(page, 'en');
 }

@@ -47,7 +47,7 @@ input:not([type]):focus-visible { outline-offset: -1px; border-color: transparen
 .main:hover { background: var(--accent-hover); }
 .main:active, .field button:active { transform: translateY(1px); }
 .main:disabled { opacity: .6; cursor: default; }
-#leave { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; padding: 7px; border-radius: 8px; color: var(--danger); font-size: 13px; font-weight: 600; transition: background-color .12s; }
+#leave { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; padding: 6px; border-radius: 8px; color: var(--danger); font-size: 13px; font-weight: 600; transition: background-color .12s; }
 #leave:hover { background: var(--wash); }
 
 /* A field with its button inside */
@@ -64,7 +64,7 @@ input:not([type]):focus-visible { outline-offset: -1px; border-color: transparen
 .field button { color: var(--accent); }
 .field.bad { border-color: var(--danger); }
 
-header { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 20px; border-bottom: 1px solid var(--line); }
+header { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 20px; border-bottom: 1px solid var(--line); }
 main { padding: 14px 20px 18px; }
 h1 { font-size: 18px; line-height: 24px; font-weight: 650; letter-spacing: -.025em; margin-inline-end: auto; }
 .mark { width: 28px; height: 28px; stroke: none; }
@@ -87,8 +87,8 @@ h1 { font-size: 18px; line-height: 24px; font-weight: 650; letter-spacing: -.025
 .note a { color: var(--accent); font-weight: 600; text-underline-offset: 2px; }
 
 /* The room: one bar per person, so two people together make a pause sign */
-#stage { padding: 16px 12px 14px; border-radius: 12px; background: var(--wash); text-align: center; }
-#people { display: flex; justify-content: center; gap: 2px; list-style: none; margin-bottom: 10px; }
+#stage { padding: 13px 12px 12px; border-radius: 12px; background: var(--wash); text-align: center; }
+#people { display: flex; justify-content: center; gap: 2px; list-style: none; margin-bottom: 8px; }
 #people li { width: 58px; color: var(--muted); font-size: 12px; line-height: 16px; }
 #people i { position: relative; display: block; width: 28px; height: 50px; margin: 0 auto 6px; border-radius: 7px; background: var(--friend); }
 #people li.you i { background: var(--accent); }
@@ -136,7 +136,7 @@ output { flex: 1; user-select: all; text-align: start; }
 #shared.here > svg:first-child { color: var(--accent); }
 #shared.here .go { display: none; }
 
-#switches { padding: 8px 0; border-bottom: 1px solid var(--line); }
+#switches { padding: 6px 0; border-bottom: 1px solid var(--line); }
 #switches:not(:has(> :not([hidden]))) { display: none; }
 .switch { display: flex; align-items: center; gap: 12px; margin: 0; padding: 4px 0; font-weight: 400; font-size: 13px; line-height: 18px; cursor: pointer; }
 .switch span { flex: 1; }
@@ -150,10 +150,10 @@ output { flex: 1; user-select: all; text-align: start; }
 .error svg { margin-top: 1px; }
 .error button { font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 #access { margin: 14px 20px 0; }
-#room { padding-bottom: 6px; }
-#leave { margin-top: 6px; }
+#room { padding-bottom: 4px; }
+#leave { margin-top: 4px; }
 
-footer { display: flex; align-items: center; justify-content: space-between; padding: 9px 20px; background: var(--wash); border-top: 1px solid var(--line); color: var(--muted); }
+footer { display: flex; align-items: center; justify-content: space-between; padding: 7px 20px; background: var(--wash); border-top: 1px solid var(--line); color: var(--muted); }
 #lang { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px; margin-inline-start: -6px; border-radius: 6px; font-size: 13px; }
 #lang:hover, #lang:has(+ :popover-open) { background: var(--line); color: var(--ink); }
 #lang .chevron { width: 12px; height: 12px; transition: transform .15s; }
@@ -166,7 +166,7 @@ footer { display: flex; align-items: center; justify-content: space-between; pad
 
 /* All languages at once: two columns, nothing to scroll */
 #langs {
-  inset: auto 12px 52px; width: auto; margin: 0; padding: 6px; border: 1px solid var(--line); border-radius: 12px;
+  inset: auto 12px 48px; width: auto; margin: 0; padding: 6px; border: 1px solid var(--line); border-radius: 12px;
   background: var(--paper); color: var(--ink); box-shadow: 0 12px 32px #0b211d38; overflow: visible;
 }
 #langs:popover-open { display: grid; grid: repeat(10, 32px) / auto-flow 1fr; column-gap: 4px; animation: open .14s ease-out; }
