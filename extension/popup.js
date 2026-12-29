@@ -1,71 +1,178 @@
 import { LANGS, RTL, t } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
-const pretty = (c) => c.match(/.{4}/g).join('-');
+const SITES = { origins: ['http://*/*', 'https://*/*'] };
+const NET_TIMEOUT = 10000; // after this long without a server, say what may be wrong
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+
 let lang = 'en';
-let last = null;  // latest answer from the background script
-let error = null;
+let theme = 'auto';
+let last = null;    // latest answer from the background script
+let tab = null;     // the tab the popup was opened on
+let shared = null;  // the shared tab, if it is open
+let known = null;   // how many people were drawn before, to animate only the new ones
+let copied = 0;
+
+const clean = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+const pretty = (c) => c.match(/.{1,4}/g)?.join('-') ?? '';
 
 async function run(cmd, args = {}) {
   const r = await chrome.runtime.sendMessage({ to: 'bg', cmd, ...args });
-  error = r.ok ? null : r.error;
   if (r.ok) last = r;
+  shared = last?.tabId == null ? null : await chrome.tabs.get(last.tabId).catch(() => null);
+  fail(r.ok ? null : r.error);
   draw();
+  return r.ok;
 }
+
+// ---------- language and theme ----------
 
 function translate() {
   document.documentElement.lang = lang;
   document.documentElement.dir = RTL.includes(lang) ? 'rtl' : 'ltr';
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(lang, el.dataset.t);
   for (const el of document.querySelectorAll('[data-ph]')) el.placeholder = t(lang, el.dataset.ph);
+  for (const el of document.querySelectorAll('[data-label]')) el.ariaLabel = t(lang, el.dataset.label);
+  for (const el of document.querySelectorAll('[data-tip]')) {
+    el.title = t(lang, el.dataset.tip);
+    el.firstElementChild.ariaLabel = el.title;
+  }
   draw();
 }
 
+function paint() {
+  const dark = theme === 'dark' || (theme === 'auto' && systemDark.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+}
+
+// ---------- what is on the screen ----------
+
+function fail(key) {
+  const place = !key ? null : last?.code ? 'room-error' : 'code-error';
+  for (const id of ['code-error', 'room-error']) {
+    $(id).hidden = id !== place;
+    $(id).dataset.key = id === place ? key : '';
+  }
+  const bad = place === 'code-error';
+  $('code').ariaInvalid = String(bad);
+  $('code').parentElement.classList.toggle('bad', bad);
+}
+
 function draw() {
-  $('error').hidden = !error;
-  $('error').textContent = error ? t(lang, error) : '';
   const r = last;
   if (!r) return;
-  $('out').hidden = !!r.code;
-  $('in').hidden = !r.code;
-  $('state').textContent = !r.code ? '' : t(lang, r.online ? 'online' : 'connecting');
-  if (!r.code) return;
+  for (const id of ['code-error', 'room-error']) {
+    if ($(id).dataset.key) $(id).lastElementChild.textContent = t(lang, $(id).dataset.key);
+  }
+  $('home').hidden = !!r.code;
+  $('room').hidden = $('state').hidden = !r.code;
+  if (!r.code) { known = null; return; }
+
+  drawStage(r);
   $('mycode').textContent = pretty(r.code);
-  const names = r.peers.map((n) => n || t(lang, 'friend')).join(', ');
-  $('people').textContent = names ? t(lang, 'people', { names }) : t(lang, 'alone');
-  $('show').hidden = !r.url;
-  $('show').textContent = t(lang, r.tabId == null ? 'reopen' : 'show');
+  $('copy').classList.toggle('done', !!copied);
+  $('copy').querySelector('use').setAttribute('href', copied ? '#i-check' : '#i-copy');
+  $('copy').lastElementChild.textContent = t(lang, copied ? 'copied' : 'copy');
+
+  const here = shared && tab && shared.id === tab.id;
+  $('share').hidden = !!here;
+  $('shared').hidden = !r.url;
+  $('shared').classList.toggle('here', !!here);
+  $('shared-title').textContent = t(lang, here ? 'thisShared' : shared ? 'show' : 'reopen');
+  $('shared-text').textContent = shared?.title || (r.url ? new URL(r.url).hostname : '');
   $('follow').checked = r.follow;
 }
 
-$('create').addEventListener('click', () => run('enter', { name: $('name').value }));
-$('join').addEventListener('submit', (e) => {
+function drawStage(r) {
+  const state = !r.online ? (r.offlineFor > NET_TIMEOUT ? 'offline' : 'connecting')
+    : !r.peers.length ? 'waiting' : r.url ? 'sync' : 'ready';
+  const words = {
+    offline: ['errNet', 'errNetText'], connecting: ['connecting', 'connectText'], waiting: ['waitTitle', 'waitText'],
+    ready: ['readyTitle', 'readyText'], sync: ['syncTitle', 'syncText']
+  }[state];
+  $('stage').className = state;
+  $('state').className = r.online ? 'online' : state;
+  $('state').textContent = t(lang, r.online ? 'online' : 'connecting');
+  say($('stage-title'), t(lang, words[0]));
+  say($('stage-text'), t(lang, words[1]));
+
+  const names = r.peers.map((n) => n || t(lang, 'friend'));
+  const people = [{ name: r.name || t(lang, 'you'), cls: 'you' }];
+  for (const name of names.slice(0, 4)) people.push({ name, cls: '' });
+  if (!names.length) people.push({ name: '', cls: 'empty' });
+  $('people').replaceChildren(...people.map(({ name, cls }, i) => {
+    const li = document.createElement('li');
+    const label = document.createElement('span');
+    li.className = cls;
+    if (!cls && known !== null && i > known) li.classList.add('new');
+    label.textContent = label.title = name;
+    label.dir = 'auto';
+    li.append(document.createElement('i'), label);
+    return li;
+  }));
+  $('people').ariaLabel = names.length ? t(lang, 'people', { names: names.join(', ') }) : t(lang, 'waitTitle');
+  known = names.length;
+}
+
+// Screen readers repeat a status when its text is set again, so set it only when it changes
+function say(el, text) {
+  if (el.textContent !== text) el.textContent = text;
+}
+
+// ---------- actions ----------
+
+$('create').addEventListener('submit', (e) => {
   e.preventDefault();
-  run('enter', { name: $('name').value, code: $('code').value });
+  run('enter', { name: $('name').value });
+});
+$('join').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!await run('enter', { name: $('name').value, code: $('code').value })) $('code').focus();
+});
+$('code').addEventListener('input', () => {
+  const box = $('code');
+  if (box.selectionStart === box.value.length) box.value = pretty(clean(box.value).slice(0, 12));
+  fail(null);
 });
 $('copy').addEventListener('click', async () => {
   await navigator.clipboard.writeText($('mycode').textContent);
-  $('copy').textContent = t(lang, 'copied');
-  setTimeout(() => { $('copy').textContent = t(lang, 'copy'); }, 1500);
+  clearTimeout(copied);
+  copied = setTimeout(() => { copied = 0; draw(); }, 1800);
+  draw();
 });
-$('share').addEventListener('click', async () => {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  await run('share', { tabId: tab.id });
-});
-$('show').addEventListener('click', () => run('show'));
+$('share').addEventListener('click', () => run('share', { tabId: tab?.id }));
+$('shared').addEventListener('click', () => { if (!$('shared').classList.contains('here')) run('show'); });
 $('follow').addEventListener('change', (e) => run('follow', { on: e.target.checked }));
 $('leave').addEventListener('click', () => run('leave'));
+$('allow').addEventListener('click', async () => {
+  $('access').hidden = await chrome.permissions.request(SITES);
+});
 $('lang').addEventListener('change', async (e) => {
   lang = e.target.value;
   translate();
   await chrome.storage.local.set({ lang });
 });
+$('theme').addEventListener('change', async (e) => {
+  theme = e.target.value;
+  paint();
+  await chrome.storage.local.set({ theme });
+});
+systemDark.addEventListener('change', paint);
 chrome.runtime.onMessage.addListener((m) => { if (m.to === 'popup') run('status'); });
+setInterval(() => { if (last?.code && !last.online) run('status'); }, 2000);
 
-const saved = await chrome.storage.local.get(['name', 'lang']);
+// ---------- start ----------
+
+const saved = await chrome.storage.local.get(['name', 'lang', 'theme']);
 if (saved.name) $('name').value = saved.name;
 if (LANGS[saved.lang]) lang = saved.lang;
+if (['light', 'dark'].includes(saved.theme)) theme = saved.theme;
 for (const [code, title] of Object.entries(LANGS)) $('lang').add(new Option(title, code));
 $('lang').value = lang;
+$('theme').querySelector(`[value=${theme}]`).checked = true;
+paint();
 translate();
+[tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+$('access').hidden = await chrome.permissions.contains(SITES);
 await run('status');
+document.body.classList.add('ready');

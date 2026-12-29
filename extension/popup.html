@@ -1,34 +1,88 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <title>CoPause</title>
 <link rel="stylesheet" href="popup.css">
+</head>
 <body>
-<header><h1>CoPause</h1><span id="state" role="status"></span></header>
+<svg hidden>
+  <symbol id="i-add" viewBox="0 0 16 16"><path d="M8 3.25v9.5M3.25 8h9.5"/></symbol>
+  <symbol id="i-share" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.75"/><path d="m6.75 6 3.25 2-3.25 2Z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.75" y="5.75" width="7.5" height="7.5" rx="1.75"/><path d="M10.25 3.5v-.25c0-.55-.45-1-1-1h-5.5c-.83 0-1.5.67-1.5 1.5v5.5c0 .55.45 1 1 1h.25"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="m3 8.5 3.25 3.25L13 5"/></symbol>
+  <symbol id="i-leave" viewBox="0 0 16 16"><path d="M6.25 13.25h-2.5c-.55 0-1-.45-1-1v-8.5c0-.55.45-1 1-1h2.5M10.25 5 13.25 8l-3 3M13 8H6.5"/></symbol>
+  <symbol id="i-tab" viewBox="0 0 16 16"><rect x="2" y="2.75" width="12" height="10.5" rx="1.75"/><path d="M2 6h12M7.25 2.75V6"/></symbol>
+  <symbol id="i-go" viewBox="0 0 16 16"><path d="m6.25 4 4 4-4 4"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.75"/><path d="M2.25 8h11.5M8 2.25c1.7 1.6 2.5 3.5 2.5 5.75S9.7 12.15 8 13.75C6.3 12.15 5.5 10.25 5.5 8S6.3 3.85 8 2.25"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.75"/><path d="M8 5v3.5M8 10.95v.050"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 16 16"><rect x="2" y="2.75" width="12" height="8" rx="1.5"/><path d="M6 13.25h4M8 10.75v2.5"/></symbol>
+  <symbol id="i-light" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.5"/><path d="M8 2v1M8 13v1M2 8h1M13 8h1M3.75 3.75l.7.7M11.55 11.55l.7.7M12.25 3.75l-.7.7M4.45 11.55l-.7.7"/></symbol>
+  <symbol id="i-dark" viewBox="0 0 16 16"><path d="M13.25 9.5A5.5 5.5 0 0 1 6.5 2.75a5.5 5.5 0 1 0 6.75 6.75Z"/></symbol>
+</svg>
 
-<section id="out" hidden>
-  <label for="name" data-t="name"></label>
-  <input id="name" maxlength="24" data-ph="namePh" autocomplete="off">
-  <button id="create" class="main" data-t="create"></button>
-  <p class="or" data-t="or"></p>
-  <form id="join">
-    <label for="code" data-t="code"></label>
-    <div class="row"><input id="code" dir="ltr" placeholder="xxxx-xxxx-xxxx" autocomplete="off" spellcheck="false"><button data-t="join"></button></div>
+<header>
+  <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6"/><rect x="6.5" y="6" width="4" height="12" rx="1.5"/><rect x="13.5" y="6" width="4" height="12" rx="1.5"/></svg>
+  <h1>CoPause</h1>
+  <span id="state"></span>
+</header>
+
+<p id="access" class="error" role="alert" hidden><svg><use href="#i-alert"/></svg><span><span data-t="errAccess"></span> <button id="allow" data-t="allow"></button></span></p>
+
+<main id="home" hidden>
+  <form id="create">
+    <label for="name" data-t="name"></label>
+    <input id="name" maxlength="24" data-ph="namePh" autocomplete="off" spellcheck="false">
+    <button class="main"><svg><use href="#i-add"/></svg><span data-t="create"></span></button>
   </form>
-</section>
+  <p class="or"><span data-t="or"></span></p>
+  <form id="join" novalidate>
+    <label for="code" data-t="code"></label>
+    <div class="field">
+      <input id="code" dir="ltr" maxlength="20" placeholder="xxxx-xxxx-xxxx" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="code-error">
+      <button data-t="join"></button>
+    </div>
+    <p id="code-error" class="error" role="alert" hidden><svg><use href="#i-alert"/></svg><span></span></p>
+  </form>
+  <p class="note"><span data-t="disclose"></span> <a href="https://github.com/Darkillexxx/CoPause/blob/main/PRIVACY.md" target="_blank" data-t="privacy"></a></p>
+</main>
 
-<section id="in" hidden>
-  <p class="label" data-t="myCode"></p>
-  <div class="row"><output id="mycode" dir="ltr"></output><button id="copy" data-t="copy"></button></div>
-  <p id="people"></p>
-  <button id="share" class="main" data-t="share"></button>
-  <button id="show" hidden></button>
-  <label class="check"><input type="checkbox" id="follow"> <span data-t="follow"></span></label>
-  <button id="leave" class="quiet" data-t="leave"></button>
-</section>
+<main id="room" hidden>
+  <section id="stage">
+    <ul id="people"></ul>
+    <div role="status">
+      <h2 id="stage-title"></h2>
+      <p id="stage-text"></p>
+    </div>
+  </section>
 
-<p id="error" role="alert" hidden></p>
-<footer><label for="lang" data-t="lang"></label><select id="lang"></select></footer>
+  <div class="field" id="code-box">
+    <span class="sr" data-t="code"></span>
+    <output id="mycode" dir="ltr"></output>
+    <button id="copy"><svg><use href="#i-copy"/></svg><span></span></button>
+  </div>
+
+  <button id="share" class="main"><svg><use href="#i-share"/></svg><span data-t="share"></span></button>
+  <button id="shared" hidden>
+    <svg><use href="#i-tab"/></svg>
+    <span><b id="shared-title"></b><small id="shared-text" dir="auto"></small></span>
+    <svg class="flip go"><use href="#i-go"/></svg>
+  </button>
+  <p id="room-error" class="error" role="alert" hidden><svg><use href="#i-alert"/></svg><span></span></p>
+
+  <label class="switch"><span data-t="follow"></span><input type="checkbox" role="switch" id="follow"></label>
+  <button id="leave"><svg class="flip"><use href="#i-leave"/></svg><span data-t="leave"></span></button>
+</main>
+
+<footer>
+  <span class="lang"><svg><use href="#i-globe"/></svg><select id="lang" data-label="lang"></select></span>
+  <fieldset id="theme">
+    <legend class="sr" data-t="theme"></legend>
+    <label data-tip="themeAuto"><input type="radio" name="theme" value="auto" class="sr"><svg><use href="#i-auto"/></svg></label>
+    <label data-tip="themeLight"><input type="radio" name="theme" value="light" class="sr"><svg><use href="#i-light"/></svg></label>
+    <label data-tip="themeDark"><input type="radio" name="theme" value="dark" class="sr"><svg><use href="#i-dark"/></svg></label>
+  </fieldset>
+</footer>
 <script type="module" src="popup.js"></script>
 </body>
 </html>

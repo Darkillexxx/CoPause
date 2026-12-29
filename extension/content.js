@@ -17,7 +17,7 @@
   let timer = 0;
   let n = 0;
   let unlock = false;   // the "click to watch" hint is visible
-  let text = {};        // interface text in the chosen language
+  let ui = {};          // interface text in the chosen language
 
   const now = () => performance.now() / 1000;
   const gesture = () => !!navigator.userActivation?.isActive;
@@ -86,6 +86,7 @@
 
   function loop() {
     n++;
+    if (unlock) place();
     const { top, fresh } = scan();
     if (fresh || !synced || n % 5 === 0) tell({ t: 'video', score: top, fresh: !!video && !synced, dur: video && !live(video) ? video.duration : null });
     if (n % 5 === 0 && canReport()) tell({ t: 'beat', st: state() });
@@ -172,19 +173,44 @@
     }
   }
 
-  // ---------- hints over the video ----------
+  // ---------- notices over the video ----------
+
+  const ICONS = {
+    pause: 'M5.5 3.5v9M10.5 3.5v9',
+    play: 'M5 3.2v9.6L12.5 8Z',
+    seek: 'M8 4.5V8l2.25 1.5M8 2.25a5.75 5.75 0 1 1 0 11.5 5.75 5.75 0 0 1 0-11.5Z',
+    rate: 'M2.75 11.5a5.75 5.75 0 1 1 10.5 0M8 9.5l2.5-3',
+    joined: 'M8 3.5v9M3.5 8h9',
+    left: 'M3.5 8h9'
+  };
+  const CSS = `
+    .notice { all: initial; pointer-events: none; box-sizing: border-box; display: flex; align-items: center; gap: 9px; max-width: min(420px, 86vw);
+      padding: 8px 14px 8px 8px; border-radius: 10px; background: #171b1af2; color: #f3f6f4; cursor: default;
+      font: 400 14px/20px system-ui, "Segoe UI", sans-serif; box-shadow: 0 0 0 1px #ffffff24, 0 8px 24px #00000059; }
+    .notice[dir=rtl] { padding: 8px 8px 8px 14px; }
+    .icon { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 6px; background: #f0b84f; color: #171b1a; }
+    svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .solid svg { fill: currentColor; }
+    .text { min-width: 0; overflow-wrap: anywhere; }
+    b { font-weight: 650; }
+    .ask { pointer-events: auto; padding: 12px 20px 12px 12px; background: #15714c; color: #fff; cursor: pointer; font-weight: 600; font-size: 15px; }
+    .ask[dir=rtl] { padding: 12px 12px 12px 20px; }
+    .ask .icon { background: #fff; color: #15714c; width: 32px; height: 32px; }
+    .ask:hover { background: #0f5a3c; }
+    .ask:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }`;
 
   let host = null, box = null, hideTimer = 0;
 
-  function ui() {
+  function build() {
     if (host?.isConnected) return;
     host = document.createElement('div');
-    host.popover = 'manual';
-    host.style.cssText = 'all:initial;position:fixed;inset:20px auto auto 50%;transform:translateX(-50%);margin:0;padding:0;border:0;background:none;overflow:visible;z-index:2147483647';
+    host.popover = 'manual'; // the top layer also covers fullscreen video
+    host.style.cssText = 'position:fixed;inset:auto;margin:0;padding:0;border:0;background:none;overflow:visible;z-index:2147483647;display:none';
     const root = host.attachShadow({ mode: 'closed' });
+    const sheet = new CSSStyleSheet(); // unlike a <style> tag, not subject to the page's CSP
+    sheet.replaceSync(CSS);
+    root.adoptedStyleSheets = [sheet];
     box = document.createElement('button');
-    box.dir = 'auto';
-    box.style.cssText = 'font:600 15px/1.35 system-ui,sans-serif;color:#fff;background:#1b1d24;border:1px solid #ffffff40;border-radius:10px;padding:10px 16px;box-shadow:0 6px 24px #0006;max-width:80vw';
     box.addEventListener('click', () => {
       if (!unlock) return;
       hideUnlock();
@@ -194,40 +220,85 @@
     document.documentElement.append(host);
   }
 
-  function toast(message, sticky) {
-    ui();
-    box.textContent = message;
-    box.style.cursor = sticky ? 'pointer' : 'default';
-    host.style.pointerEvents = sticky ? 'auto' : 'none';
+  function icon(why) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const wrap = document.createElement('span');
+    const svg = document.createElementNS(ns, 'svg');
+    const path = document.createElementNS(ns, 'path');
+    wrap.className = why === 'play' ? 'icon solid' : 'icon';
+    svg.setAttribute('viewBox', '0 0 16 16');
+    path.setAttribute('d', ICONS[why]);
+    svg.append(path);
+    wrap.append(svg);
+    return wrap;
+  }
+
+  // Shows "Max paused", or, with ask, the button that starts the video
+  function notice({ why, who, what, ask }) {
+    build();
+    const words = document.createElement('span');
+    words.className = 'text';
+    if (who) {
+      const name = document.createElement('b');
+      name.textContent = who;
+      words.append(name, ' ');
+    }
+    words.append(what);
+    box.replaceChildren(icon(why), words);
+    box.className = ask ? 'notice ask' : 'notice';
+    box.dir = ui.rtl ? 'rtl' : 'ltr';
+    box.tabIndex = ask ? 0 : -1;
+    host.style.pointerEvents = ask ? 'auto' : 'none';
     try { host.hidePopover(); } catch { /* not shown yet */ }
     host.style.display = 'block';
     try { host.showPopover(); } catch { /* stays a regular layer */ }
+    place();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      box.animate([{ opacity: 0, transform: ask ? 'scale(.96)' : 'translateY(-6px)' }, {}], { duration: 160, easing: 'ease-out' });
+    }
     clearTimeout(hideTimer);
-    if (!sticky) hideTimer = setTimeout(hideToast, 2200);
+    if (!ask) hideTimer = setTimeout(hideNotice, 2400);
   }
 
-  function showUnlock() {
-    if (unlock) return;
-    unlock = true;
-    toast(`▶ ${text.unlock}`, true);
+  // Notices sit at the top of the video, the start button in its middle
+  function place() {
+    if (!host || host.style.display === 'none') return;
+    const v = video?.getBoundingClientRect();
+    const seen = v && v.width > 0 && v.bottom > 60 && v.top < innerHeight - 60;
+    const area = seen ? v : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+    const left = Math.max(area.left, 0), right = Math.min(area.right, innerWidth);
+    const top = Math.max(area.top, 0), bottom = Math.min(area.bottom, innerHeight);
+    const w = host.offsetWidth, h = host.offsetHeight;
+    host.style.left = `${Math.max(8, Math.min((left + right - w) / 2, innerWidth - w - 8))}px`;
+    host.style.top = `${unlock ? Math.max(8, (top + bottom - h) / 2) : top + 16}px`;
   }
 
-  function hideUnlock() {
-    if (!unlock) return;
-    unlock = false;
-    hideToast();
-  }
-
-  function hideToast() {
+  function hideNotice() {
     if (!host) return;
     try { host.hidePopover(); } catch { /* already hidden */ }
     host.style.display = 'none';
   }
 
+  function showUnlock() {
+    if (unlock) return;
+    unlock = true;
+    notice({ why: 'play', what: ui.unlock, ask: true });
+  }
+
+  function hideUnlock() {
+    if (!unlock) return;
+    unlock = false;
+    hideNotice();
+  }
+
   function onMessage(m) {
     if (m.to !== 'content' || !on) return;
     if (m.t === 'stop') return stop();
-    if (m.text) text = m.text;
+    if (m.ui) ui = m.ui;
+    if (m.t === 'note') {
+      if (!unlock) notice({ why: m.why, who: m.who, what: ui.what });
+      return;
+    }
     if (m.t === 'report') { if (canReport()) tell({ t: 'beat', st: state() }); return; }
     if (m.t === 'begin') {
       if (!video || synced) return;
@@ -239,7 +310,7 @@
     if (m.t === 'apply') {
       if (pending && !m.act) return; // the user just pressed something, that matters more
       apply(m.st, m.act || m.first);
-      if (m.act && !unlock && text.act) toast(`${m.who}: ${text.act}`);
+      if (m.act && !unlock && ui.what) notice({ why: m.why, who: m.who, what: ui.what });
     }
   }
 

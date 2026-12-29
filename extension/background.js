@@ -1,5 +1,5 @@
 import { Room } from './net.js';
-import { t } from './i18n.js';
+import { RTL, t } from './i18n.js';
 
 // S: everything that must survive a service worker restart (kept in storage.session).
 //   rev + leader: number of the latest action and who made it. The higher number wins.
@@ -8,6 +8,7 @@ const EMPTY = { code: null, me: null, name: '', tabId: null, url: null, rev: 0, 
 let S = { ...EMPTY };
 let room = null;
 let wasOnline = false;
+let offlineSince = 0;
 let peers = {};      // id -> { name, seen, rtt }
 let frames = {};     // frameId -> { score, at }
 let mainFrame = null;
@@ -35,6 +36,7 @@ chrome.storage.onChanged.addListener((c) => {
 async function connect() {
   peers = {};
   wasOnline = false;
+  offlineSince = Date.now();
   room = new Room((m) => onRemote(m), onStatus);
   await room.join(S.code);
   await chrome.alarms.create('wake', { periodInMinutes: 0.5 });
@@ -44,6 +46,7 @@ async function connect() {
 function onStatus() {
   const online = !!room?.online;
   if (online && !wasOnline) send({ t: 'hello' });
+  if (!online && wasOnline) offlineSince = Date.now();
   wasOnline = online;
   badge();
 }
@@ -52,8 +55,12 @@ async function badge() {
   const n = Object.keys(peers).length;
   const text = !S.code ? '' : !room?.online ? '…' : String(n + 1);
   await chrome.action.setBadgeText({ text });
-  await chrome.action.setBadgeBackgroundColor({ color: n ? '#1f9d61' : '#7a7f8c' });
-  chrome.runtime.sendMessage({ to: 'popup' }).catch(() => {});
+  await chrome.action.setBadgeBackgroundColor({ color: n ? '#15714c' : '#66736d' });
+  refreshPopup();
+}
+
+function refreshPopup() {
+  chrome.runtime.sendMessage({ to: 'popup' }).catch(() => {}); // fails when the popup is closed
 }
 
 function send(m) {
@@ -84,11 +91,13 @@ async function onRemote(m) {
   if (isNew && m.t !== 'bye') badge();
 
   if (m.t === 'bye') {
+    if (!isNew) toMain({ t: 'note', why: 'left', who: p.name || t(lang, 'friend') });
     delete peers[m.from];
     await badge();
     return adoptLeader();
   }
   if (m.t === 'hello') {
+    if (isNew) toMain({ t: 'note', why: 'joined', who: p.name || t(lang, 'friend') });
     await send({ t: 'beat', ...stamp(), st: age(S.last) });
     return;
   }
@@ -118,7 +127,8 @@ async function onRemote(m) {
     if (changed) S.last = null;
     if (st) S.last = st;
     await save();
-    if (changed) return openShared(m.url);
+    // Sharing the same page again opens it for a friend who closed the tab
+    if (changed || (m.t === 'nav' && S.tabId == null)) return openShared(m.url);
   } else if (st) {
     S.last = st;
   }
@@ -178,6 +188,7 @@ async function openShared(url) {
     await save();
   })();
   try { await opening; } finally { opening = null; }
+  refreshPopup();
 }
 
 async function shareTab(tabId) {
@@ -190,6 +201,7 @@ async function shareTab(tabId) {
   await act({ tabId, url: tab.url, last: null });
   await send({ t: 'nav', ...stamp() });
   await inject({ tabId, allFrames: true });
+  refreshPopup();
 }
 
 async function inject(target) {
@@ -234,11 +246,10 @@ function clock(s) {
 
 function toMain(m) {
   if (S.tabId == null || mainFrame == null) return;
-  const text = { unlock: t(lang, 'unlock') };
-  if (m.act && m.why) {
-    text.act = t(lang, m.why, { t: clock(m.st.time), r: m.st.rate });
-  }
-  chrome.tabs.sendMessage(S.tabId, { to: 'content', ...m, text }, { frameId: mainFrame }).catch(() => {});
+  // The page script has no texts of its own: it gets them in the current language with each message
+  const ui = { unlock: t(lang, 'unlock'), rtl: RTL.includes(lang) };
+  if (m.why) ui.what = t(lang, m.why, { t: clock(m.st?.time ?? 0), r: m.st?.rate });
+  chrome.tabs.sendMessage(S.tabId, { to: 'content', ...m, ui }, { frameId: mainFrame }).catch(() => {});
 }
 
 function pickMain(frameId, score) {
@@ -340,7 +351,8 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
       await commands[m.cmd](m);
       reply({
         ok: true, code: S.code, name: S.name, url: S.url, tabId: S.tabId, follow: S.follow,
-        online: !!room?.online, peers: Object.values(peers).map((p) => p.name)
+        online: !!room?.online, offlineFor: room?.online ? 0 : Date.now() - offlineSince,
+        peers: Object.values(peers).map((p) => p.name)
       });
     } catch (e) {
       reply({ ok: false, error: e.message });
