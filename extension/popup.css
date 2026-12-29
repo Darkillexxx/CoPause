@@ -1,0 +1,27 @@
+:root { color-scheme: light dark; --bg: #fbfbfa; --fg: #1b1d24; --dim: #636876; --line: #d3d6dd; --field: #fff; --main: #17734a; --bad: #b3261e; }
+@media (prefers-color-scheme: dark) { :root { --bg: #1b1d24; --fg: #f0f1f4; --dim: #a4a9b8; --line: #3f4350; --field: #252832; --main: #1b8354; --bad: #ff9a92; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { width: 320px; margin: 0; padding: 16px; background: var(--bg); color: var(--fg); font: 14px/1.4 system-ui, sans-serif; }
+header { display: flex; gap: 12px; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+h1 { font-size: 18px; margin: 0; }
+#state, label, .label, .or { color: var(--dim); font-size: 13px; }
+label, .label { display: block; margin: 0 0 4px; }
+.or { margin: 14px 0; text-align: center; }
+input:not([type=checkbox]) { width: 100%; min-width: 0; height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: inherit; font: inherit; }
+button { min-height: 38px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.row button { white-space: nowrap; flex: none; }
+button:hover { border-color: var(--dim); }
+:focus-visible { outline: 2px solid var(--main); outline-offset: 2px; }
+.main { width: 100%; margin-top: 10px; background: var(--main); border-color: var(--main); color: #fff; }
+#show { width: 100%; margin-top: 8px; }
+.row { display: flex; gap: 8px; align-items: center; }
+output { flex: 1; font: 600 16px/38px ui-monospace, Consolas, monospace; user-select: all; }
+#people { margin: 12px 0 4px; overflow-wrap: anywhere; }
+.check { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0; color: var(--fg); }
+.check input { margin: 2px 0 0; accent-color: var(--main); }
+.quiet { width: 100%; background: none; font-weight: 400; }
+#error { margin: 12px 0 0; color: var(--bad); }
+footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+footer label { margin: 0; }
+select { height: 32px; padding: 0 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: inherit; font: inherit; cursor: pointer; }

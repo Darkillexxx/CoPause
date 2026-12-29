@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "CoPause: watch videos together with friends",
+  "version": "1.0.0",
+  "description": "Watch movies, series, anime and videos in sync: shared tab, play, pause and seek. Full site quality, no screen sharing.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "tabs",
+    "scripting",
+    "storage",
+    "alarms",
+    "webNavigation"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "CoPause"
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "short_name": "CoPause"
+}

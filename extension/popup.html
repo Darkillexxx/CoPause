@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>CoPause</title>
+<link rel="stylesheet" href="popup.css">
+<body>
+<header><h1>CoPause</h1><span id="state" role="status"></span></header>
+
+<section id="out" hidden>
+  <label for="name" data-t="name"></label>
+  <input id="name" maxlength="24" data-ph="namePh" autocomplete="off">
+  <button id="create" class="main" data-t="create"></button>
+  <p class="or" data-t="or"></p>
+  <form id="join">
+    <label for="code" data-t="code"></label>
+    <div class="row"><input id="code" dir="ltr" placeholder="xxxx-xxxx-xxxx" autocomplete="off" spellcheck="false"><button data-t="join"></button></div>
+  </form>
+</section>
+
+<section id="in" hidden>
+  <p class="label" data-t="myCode"></p>
+  <div class="row"><output id="mycode" dir="ltr"></output><button id="copy" data-t="copy"></button></div>
+  <p id="people"></p>
+  <button id="share" class="main" data-t="share"></button>
+  <button id="show" hidden></button>
+  <label class="check"><input type="checkbox" id="follow"> <span data-t="follow"></span></label>
+  <button id="leave" class="quiet" data-t="leave"></button>
+</section>
+
+<p id="error" role="alert" hidden></p>
+<footer><label for="lang" data-t="lang"></label><select id="lang"></select></footer>
+<script type="module" src="popup.js"></script>
+</body>
+</html>
