@@ -132,20 +132,25 @@ export const state = (target) => (target.state ? target.state()
 
 // A player in an iframe. Playwright sometimes loses such frames in tabs opened by the extension,
 // so this reads the player through the browser itself and clicks at a point on the page.
-export const embedded = (browser, page) => ({
-  state: () => browser.worker.evaluate(async (url) => {
+export const embedded = (browser, page) => {
+  const run = (func, args = []) => browser.worker.evaluate(async ([url, code, values]) => {
     const tab = (await chrome.tabs.query({})).find((t) => t.url === url);
-    const frames = await chrome.scripting.executeScript({
-      target: { tabId: tab.id, allFrames: true },
-      func: () => { const v = document.querySelector('video'); return v && { paused: v.paused, time: v.currentTime, rate: v.playbackRate }; }
-    });
+    const actions = {
+      state: () => { const v = document.querySelector('video'); return v && { paused: v.paused, time: v.currentTime, rate: v.playbackRate }; },
+      set: (key, value) => { const v = document.querySelector('video'); if (v) v[key] = value; }
+    };
+    const frames = await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: actions[code], args: values });
     return frames.map((f) => f.result).find(Boolean);
-  }, page.url()),
-  async click() {
-    const box = await page.locator('iframe').boundingBox();
-    await page.mouse.click(box.x + 300, box.y + 120);
-  }
-});
+  }, [page.url(), func, args]);
+  return {
+    state: () => run('state'),
+    set: (key, value) => run('set', [key, value]),
+    async click() {
+      const box = await page.locator('iframe').boundingBox();
+      await page.mouse.click(box.x + 300, box.y + 120);
+    }
+  };
+};
 
 // Waits until both players agree and meet the condition
 export async function agree(x, y, wanted, { within = 0.9, timeout = 6000 } = {}) {

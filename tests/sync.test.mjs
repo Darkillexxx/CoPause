@@ -24,7 +24,9 @@ const closePages = async () => {
   for (const c of [a, b]) for (const p of c.context.pages()) if (p !== c.popup) await p.close();
   await sleep(300);
 };
-const go = (page, time) => page.locator('video').evaluate((v, t) => { v.currentTime = t; }, time);
+const set = (target, key, value) => (target.state ? target.set(key, value)
+  : target.locator('video').evaluate((v, [k, x]) => { v[k] = x; }, [key, value]));
+const go = (target, time) => set(target, 'currentTime', time);
 const click = (target) => (target.state ? target.click() : target.locator('video').click({ position: { x: 300, y: 120 } }));
 
 test('both people see each other', async () => {
@@ -45,9 +47,9 @@ test('play, pause, seek and speed go both ways', async () => {
   await agree(x, y, (s) => s.time >= 60);
   await go(y, 20);
   await agree(x, y, (s) => s.time >= 20 && s.time < 30);
-  await x.locator('video').evaluate((v) => { v.playbackRate = 1.5; });
+  await set(x, 'playbackRate', 1.5);
   await agree(x, y, (s) => s.rate === 1.5);
-  await y.locator('video').evaluate((v) => { v.playbackRate = 1; });
+  await set(y, 'playbackRate', 1);
   await agree(x, y, (s) => s.rate === 1);
 });
 
@@ -106,6 +108,11 @@ for (const [name, path] of [['in an iframe from another site', '/embed'], ['in s
     if (path === '/embed') [x, y] = [embedded(a, x), embedded(b, y)];
     await click(x);
     await agree(x, y, (s) => !s.paused);
+    if (path === '/embed') await sleep(4000); // right after loading, seeks made by scripts are undone on purpose
+    await go(y, 40);
+    await agree(x, y, (s) => s.time >= 40);
+    await set(x, 'playbackRate', 1.25);
+    await agree(x, y, (s) => s.rate === 1.25);
     await click(y);
     await agree(x, y, (s) => s.paused);
     await closePages();
