@@ -9,6 +9,7 @@ images in `store/`.
       now are meant for testing and promise no uptime. Update PRIVACY.md to match.
 - [ ] Try the extension on real video sites. Name a site in the listing only after that.
 - [ ] Add a contact email in the dashboard and verify it.
+- [ ] Publish as Unlisted first. Switch to Public once the first two points are done.
 - [ ] `npm run package`, then upload `dist/copause-<version>.zip`.
 
 ## Listing
@@ -21,36 +22,40 @@ images in `store/`.
 
 **Language:** English
 
+**Homepage URL:** https://github.com/Darkillexxx/CoPause
+
+**Support URL:** https://github.com/Darkillexxx/CoPause/issues
+
 **Description:**
 
 ```
-Watch a video with a friend, each in your own browser. Press pause and it pauses for both of you.
+Watch a video with a friend, each in your own browser. Press pause and it pauses for both of you. Skip back and you both hear the line again.
 
-Everyone streams the video straight from the site. There is no screen sharing, so the picture stays as sharp as the site makes it.
+Everyone streams the video straight from the site. There is no screen share, so the picture is not compressed a second time.
 
 HOW IT WORKS
-1. Create a room and send the code to your friend.
-2. Your friend enters the code.
-3. Open a page with a video and share the tab. It opens for your friend too.
+1. Click Create a room and send the code to your friend.
+2. Your friend enters the code and clicks Join.
+3. Open a page with a video and click Open this tab for my friend. The page opens in their browser too.
 
 WHAT YOU GET
-• Play, pause, skipping and speed stay in sync, and either of you can control them
+• Play, pause, seeking and speed stay in sync, and either of you can control them
 • A short notice says who paused or skipped, in fullscreen too
-• Players that drift apart are brought back together
+• If one player falls behind, it is brought back to the right moment
 • Links you follow can open for your friend as well. You can turn this off
-• Light and dark themes
-• 20 languages
+• Light and dark themes, and an interface in 20 languages
+• No account needed
+
+WHAT IT SHARES
+While you are in a room, CoPause sends the people in it the name you typed, the address of the shared tab and what its player is doing. This is encrypted in your browser and passes through message servers, which can see your IP address but not the content. Your other tabs are never shared. There are no analytics and no ads.
 
 GOOD TO KNOW
 • Everyone needs the extension, and their own account on sites that ask for one
-• Works with standard web video players. Some sites use players that cannot be controlled
+• It works with standard web video players. Some sites use players that cannot be controlled
 • On live streams, only play and pause are shared
 • Give the room code only to people you trust: they can open pages in your shared tab
 
-PRIVACY
-People in your room see your name, the address of the shared tab and what the player is doing. Messages are encrypted before they leave your browser. No account, no analytics, no ads.
-
-Questions and bug reports: https://github.com/Darkillexxx/CoPause/issues
+CoPause is open source: https://github.com/Darkillexxx/CoPause
 ```
 
 ## Images
@@ -64,7 +69,8 @@ Questions and bug reports: https://github.com/Darkillexxx/CoPause/issues
 
 ## Privacy tab
 
-**Single purpose:** Keeps video playback in sync between people who join the same room.
+**Single purpose:** CoPause keeps video playback in sync between people who join the same room: it opens the shared
+page for them and matches play, pause, position and speed.
 
 | Permission | Justification |
 | --- | --- |
@@ -89,13 +95,15 @@ All three certifications apply: data is not sold, not used for unrelated purpose
 
 **Privacy policy:** https://github.com/Darkillexxx/CoPause/blob/main/PRIVACY.md
 
-## Notes for the reviewer
+## Test instructions
 
 ```
-The extension needs two browsers. Load it in two Chrome profiles.
+No account is needed. The extension connects two browsers, so please load it in two Chrome profiles.
+
 1. Profile A: click the icon, then "Create a room". Copy the code.
-2. Profile B: click the icon, paste the code, click "Join".
+2. Profile B: click the icon, paste the code and click "Join".
 3. Profile A: open any page with an HTML5 video, click the icon, then "Open this tab for my friend".
-4. The page opens in profile B. Play, pause or seek in either profile and the other follows.
-If profile B shows "Click here to watch together", click it once: Chrome does not start sound without a click.
+4. The page opens in profile B. Play, pause or seek in either profile and the other one follows.
+
+If profile B shows "Click here to watch together", click it once. Chrome does not start sound without a click.
 ```

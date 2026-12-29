@@ -90,7 +90,7 @@ both sides and the sync carries on.
 <details>
 <summary><b>Can more than two people join?</b></summary>
 
-Yes, a room has no fixed limit. The automated tests cover two people.
+Yes, a room has no fixed limit. The automated tests cover two and three people.
 </details>
 
 <details>
@@ -108,8 +108,8 @@ a key made from the room code and pass through public MQTT servers. There are no
 
 ## Languages
 
-English, Arabic, Chinese (Simplified), Czech, Dutch, French, German, Hebrew, Hungarian, Italian, Korean, Polish,
-Portuguese (Brazil), Romanian, Russian, Serbian, Spanish, Swedish, Turkish and Ukrainian.
+English, German, Spanish, French, Italian, Portuguese (Brazil), Dutch, Polish, Czech, Hungarian, Romanian, Serbian,
+Swedish, Turkish, Ukrainian, Russian, Arabic, Hebrew, Korean and Chinese (Simplified).
 
 Most translations have not been reviewed by native speakers. Corrections are welcome in
 [`extension/i18n.js`](extension/i18n.js).
