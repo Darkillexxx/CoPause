@@ -14,6 +14,7 @@
   let lastFix = 0;
   let pending = 0;
   let pendingSeek = false;
+  let held = false;     // a change waits for the seek to finish before it can be compared and sent
   let timer = 0;
   let n = 0;
   let unlock = false;   // the "click to watch" hint is visible
@@ -66,7 +67,7 @@
     if (fresh) {
       if (video) for (const e of EVENTS) video.removeEventListener(e, onEvent);
       video = best;
-      synced = false;
+      synced = held = false;
       sync = null;
       if (video) for (const e of EVENTS) video.addEventListener(e, onEvent);
     }
@@ -95,13 +96,14 @@
   function onEvent(e) {
     if (!on) return;
     if (e.type === 'loadedmetadata' || e.type === 'emptied') {
-      synced = false;
+      synced = held = false;
       sync = null;
       return;
     }
     if (e.type === 'seeked') {
-      if (selfSeek != null && Math.abs(video.currentTime - selfSeek) < 1) { selfSeek = null; return; }
-      pendingSeek = true;
+      // Our own seek is not news, but the user may have pressed something while it was loading
+      if (selfSeek != null && Math.abs(video.currentTime - selfSeek) < 1) selfSeek = null;
+      else pendingSeek = true;
     }
     clearTimeout(pending);
     pending = setTimeout(check, 80);
@@ -113,8 +115,9 @@
   function check() {
     pending = 0;
     const seek = pendingSeek;
-    if (!on || !video || video.ended || ad() || video.readyState < 1) { pendingSeek = false; return; }
-    if (video.seeking) return; // wait for seeked
+    if (!on || !video || video.ended || ad() || video.readyState < 1) { pendingSeek = held = false; return; }
+    held = video.seeking;
+    if (held) return; // seeked will call this again
     pendingSeek = false;
     const byHand = gesture();
     if (!synced && !byHand) return;
@@ -308,7 +311,7 @@
       return;
     }
     if (m.t === 'apply') {
-      if (pending && !m.act) return; // the user just pressed something, that matters more
+      if ((pending || held) && !m.act) return; // the user just pressed something, that matters more
       apply(m.st, m.act || m.first);
       if (m.act && !unlock && ui.what) notice({ why: m.why, who: m.who, what: ui.what });
     }

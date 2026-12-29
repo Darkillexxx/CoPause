@@ -32,7 +32,13 @@ function translate() {
   document.documentElement.dir = RTL.includes(lang) ? 'rtl' : 'ltr';
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(lang, el.dataset.t);
   for (const el of document.querySelectorAll('[data-ph]')) el.placeholder = t(lang, el.dataset.ph);
-  for (const el of document.querySelectorAll('[data-label]')) el.ariaLabel = t(lang, el.dataset.label);
+  $('lang').querySelector('span').textContent = LANGS[lang];
+  $('lang').ariaLabel = `${t(lang, 'lang')}: ${LANGS[lang]}`;
+  $('langs').ariaLabel = t(lang, 'lang');
+  for (const el of $('langs').children) {
+    el.ariaSelected = String(el.lang === lang);
+    el.autofocus = el.lang === lang; // gets the focus when the menu opens
+  }
   for (const el of document.querySelectorAll('[data-tip]')) {
     el.title = t(lang, el.dataset.tip);
     el.firstElementChild.ariaLabel = el.title;
@@ -147,10 +153,27 @@ $('leave').addEventListener('click', () => run('leave'));
 $('allow').addEventListener('click', async () => {
   $('access').hidden = await chrome.permissions.request(SITES);
 });
-$('lang').addEventListener('change', async (e) => {
-  lang = e.target.value;
+$('langs').addEventListener('click', async (e) => {
+  const item = e.target.closest('button');
+  if (!item) return;
+  lang = item.lang;
+  $('langs').hidePopover();
   translate();
   await chrome.storage.local.set({ lang });
+});
+$('langs').addEventListener('keydown', (e) => {
+  const items = [...$('langs').children];
+  const i = items.indexOf(document.activeElement);
+  const side = (document.documentElement.dir === 'rtl' ? -1 : 1) * items.length / 2;
+  const step = { ArrowDown: 1, ArrowUp: -1, ArrowRight: side, ArrowLeft: -side }[e.key];
+  let next = items[{ Home: 0, End: items.length - 1 }[e.key] ?? i + step];
+  if (e.key.length === 1 && e.key !== ' ') { // typing a letter jumps to the next name that starts with it
+    const starts = (el) => el.textContent.toLowerCase().startsWith(e.key.toLowerCase());
+    next = [...items.slice(i + 1), ...items].find(starts);
+  }
+  if (!next) return;
+  e.preventDefault();
+  next.focus();
 });
 $('theme').addEventListener('change', async (e) => {
   theme = e.target.value;
@@ -167,8 +190,16 @@ const saved = await chrome.storage.local.get(['name', 'lang', 'theme']);
 if (saved.name) $('name').value = saved.name;
 if (LANGS[saved.lang]) lang = saved.lang;
 if (['light', 'dark'].includes(saved.theme)) theme = saved.theme;
-for (const [code, title] of Object.entries(LANGS)) $('lang').add(new Option(title, code));
-$('lang').value = lang;
+for (const [code, title] of Object.entries(LANGS)) {
+  const item = document.createElement('button');
+  const name = document.createElement('span');
+  item.lang = code;
+  item.role = 'option';
+  name.textContent = title;
+  item.append(name, $('copy').querySelector('svg').cloneNode(true));
+  item.querySelector('use').setAttribute('href', '#i-check');
+  $('langs').append(item);
+}
 $('theme').querySelector(`[value=${theme}]`).checked = true;
 paint();
 translate();

@@ -3,6 +3,17 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-29
+
+### Changed
+
+- The language menu shows all 20 languages at once, without scrolling, and follows the light and dark themes.
+- Tests also cover a third person in the room and Chrome stopping the background script in the middle of a session.
+
+### Fixed
+
+- A pause or speed change made while the video was still loading after a friend's seek is no longer lost.
+
 ## [1.1.0] - 2026-12-29
 
 ### Added

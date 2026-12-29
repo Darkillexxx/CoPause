@@ -21,6 +21,7 @@ const PAGES = {
   '/frame': player(),
   '/shadow': `<h1>Shadow</h1><div id="x"></div><script>x.attachShadow({mode:'open'}).innerHTML='${player()}'</script>`,
   '/strict': `<h1>Strict</h1>${player()}`,
+  '/slow': `<h1>Slow</h1>${player().replace('film.webm', 'film.webm?slow')}`,
   '/app': `<h1>App</h1>${player()}<button onclick="history.pushState({},'','/app?episode=2')">Episode 2</button>`,
   '/live': `<h1>Live</h1><video controls style="width:640px;height:360px;display:block"></video><canvas width="640" height="360" hidden></canvas><script>
     const c = document.querySelector('canvas'), v = document.querySelector('video'), x = c.getContext('2d');
@@ -31,7 +32,7 @@ const PAGES = {
 
 export async function startSite(pages = PAGES) {
   const server = createServer((req, res) => {
-    const { pathname } = new URL(req.url, 'http://x');
+    const { pathname, search } = new URL(req.url, 'http://x');
     if (pathname === '/film.webm') {
       const size = statSync(FILM).size;
       const [, from, to] = /bytes=(\d+)-(\d*)/.exec(req.headers.range ?? '') ?? [];
@@ -40,7 +41,16 @@ export async function startSite(pages = PAGES) {
         'content-type': 'video/webm', 'accept-ranges': 'bytes', 'content-length': end - start + 1,
         ...(from && { 'content-range': `bytes ${start}-${end}/${size}` })
       });
-      return createReadStream(FILM, { start, end }).pipe(res);
+      if (search !== '?slow') return createReadStream(FILM, { start, end }).pipe(res);
+      return (async () => { // a site where every seek has to wait for the network
+        await sleep(from && start > 0 ? 900 : 0);
+        for await (const chunk of createReadStream(FILM, { start, end, highWaterMark: 16384 })) {
+          if (res.destroyed) return;
+          res.write(chunk);
+          await sleep(120);
+        }
+        res.end();
+      })();
     }
     if (pathname === '/strict') {
       res.setHeader('content-security-policy', "default-src 'none'; media-src 'self'; style-src 'none'; require-trusted-types-for 'script'");
@@ -99,6 +109,17 @@ export async function openBrowser(relays, { autoplay = false, ...options } = {})
     async close() { await context.close(); rmSync(dir, { recursive: true, force: true }); }
   };
 }
+
+// Stops the background script the way Chrome does when it needs memory
+export async function stopWorker(browser) {
+  const session = await browser.context.newCDPSession(browser.popup);
+  await session.send('ServiceWorker.enable');
+  await session.send('ServiceWorker.stopAllWorkers');
+  await session.detach();
+}
+
+// Picks a language without opening the menu: the popup may be in a background tab, where clicks wait for animations
+export const setLanguage = (popup, lang) => popup.locator(`#langs [lang="${lang}"]`).evaluate((item) => item.click());
 
 export async function meet(a, b, names = ['Max', 'Sam']) {
   await a.popup.fill('#name', names[0]);

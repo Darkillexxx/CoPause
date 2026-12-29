@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { agree, embedded, meet, openBrowser, share, sleep, startRelay, startSite, state } from './harness.mjs';
+import { agree, embedded, meet, openBrowser, share, sleep, startRelay, startSite, state, stopWorker } from './harness.mjs';
 
 let site, relay, a, b, code;
 
@@ -119,6 +119,21 @@ for (const [name, path] of [['in an iframe from another site', '/embed'], ['in s
   });
 }
 
+test('a pause pressed while the video is still loading after a friend\'s seek is not lost', async () => {
+  const [x, y] = await share(a, b, `${site.url}/slow`);
+  await click(x);
+  await agree(x, y, (s) => !s.paused, { timeout: 10000 });
+  const pressed = x.locator('video').evaluate((v) => new Promise((done) => {
+    v.addEventListener('seeking', () => setTimeout(() => { done(v.seeking); v.pause(); }, 50), { once: true });
+  }));
+  await go(y, 75);
+  assert.equal(await pressed, true, 'the video loaded too fast for this test');
+  await agree(x, y, (s) => s.paused && s.time > 74, { timeout: 12000 });
+  await sleep(6000); // longer than the time between position updates
+  await agree(x, y, (s) => s.paused);
+  await closePages();
+});
+
 test('a page that changes its address without loading', async () => {
   const [x, y] = await share(a, b, `${site.url}/app`);
   await x.click('button');
@@ -151,6 +166,47 @@ test('the connection comes back by itself', async () => {
   await b.popup.waitForSelector('#stage.sync', { timeout: 15000 });
   await click(x);
   await agree(x, y, (s) => !s.paused);
+  await closePages();
+});
+
+test('the session survives when Chrome stops the background script', async () => {
+  const [x, y] = await share(a, b, `${site.url}/`);
+  await a.worker.evaluate(() => { globalThis.sameRun = true; });
+  await stopWorker(a);
+  await sleep(500);
+  await click(x); // wakes the script again
+  await agree(x, y, (s) => !s.paused, { timeout: 12000 });
+  const same = await a.worker.evaluate(() => globalThis.sameRun).catch(() => undefined);
+  assert.notEqual(same, true, 'the script was never stopped');
+  await click(y);
+  await agree(x, y, (s) => s.paused);
+  await a.popup.waitForSelector('#stage.sync');
+  assert.equal(await a.popup.textContent('#mycode'), code);
+  await closePages();
+});
+
+test('a third person joins in the middle and controls the video too', async () => {
+  const [x, y] = await share(a, b, `${site.url}/`);
+  await click(x);
+  await agree(x, y, (s) => !s.paused);
+  const c = await openBrowser([relay.url], { autoplay: true });
+  try {
+    const opened = c.context.waitForEvent('page');
+    await c.popup.fill('#name', 'Olga');
+    await c.popup.fill('#code', code);
+    await c.popup.click('#join button');
+    const z = await opened;
+    await z.waitForLoadState();
+    await agree(x, z, (s) => !s.paused, { timeout: 10000 });
+    await click(z);
+    await agree(x, z, (s) => s.paused);
+    await agree(y, z, (s) => s.paused);
+    assert.equal(await a.popup.locator('#people li').count(), 3);
+    await c.ask('leave');
+    await a.popup.waitForFunction(() => document.querySelectorAll('#people li').length === 2);
+  } finally {
+    await c.close();
+  }
   await closePages();
 });
 

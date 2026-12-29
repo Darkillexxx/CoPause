@@ -30,7 +30,7 @@ svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; s
 [dir=rtl] .flip { transform: scaleX(-1); }
 
 /* Controls */
-button, input, select { font: inherit; color: inherit; }
+button, input { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; padding: 0; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 label { display: block; font-weight: 500; margin-bottom: 6px; }
@@ -148,11 +148,25 @@ output { flex: 1; user-select: all; text-align: start; }
 #leave { margin-top: 6px; }
 
 footer { display: flex; align-items: center; justify-content: space-between; padding: 9px 20px; background: var(--wash); border-top: 1px solid var(--line); color: var(--muted); }
-.lang { position: relative; display: flex; align-items: center; margin-inline-start: -6px; }
-.lang svg { position: absolute; inset-inline-start: 6px; pointer-events: none; }
-select { appearance: none; height: 28px; padding-inline: 28px 8px; border: 0; border-radius: 6px; background: none; font-size: 13px; cursor: pointer; }
-select:hover { background: var(--line); color: var(--ink); }
-option { background: var(--paper); color: var(--ink); }
+#lang { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px; margin-inline-start: -6px; border-radius: 6px; font-size: 13px; }
+#lang:hover, #lang:has(+ :popover-open) { background: var(--line); color: var(--ink); }
+#lang .chevron { width: 12px; height: 12px; transition: transform .15s; }
+#lang:has(+ :popover-open) .chevron { transform: rotate(180deg); }
+
+/* All languages at once: two columns, nothing to scroll */
+#langs {
+  inset: auto 12px 52px; width: auto; margin: 0; padding: 6px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--paper); color: var(--ink); box-shadow: 0 12px 32px #0b211d38; overflow: visible;
+}
+#langs:popover-open { display: grid; grid: repeat(10, 32px) / auto-flow 1fr; column-gap: 4px; animation: open .14s ease-out; }
+#langs button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 0 10px; border-radius: 7px; font-size: 13px; white-space: nowrap; }
+#langs button:hover { background: var(--wash); }
+#langs button:focus-visible { outline-offset: -2px; }
+#langs svg { visibility: hidden; }
+#langs [aria-selected=true] { background: var(--wash); color: var(--accent); font-weight: 600; }
+#langs [aria-selected=true] svg { visibility: visible; }
+@keyframes open { from { opacity: 0; transform: translateY(6px); } }
+
 #theme { display: flex; gap: 2px; margin-inline-end: -6px; min-width: 0; }
 #theme label { display: grid; place-items: center; width: 28px; height: 28px; margin: 0; border-radius: 6px; cursor: pointer; }
 #theme label:hover { color: var(--ink); }

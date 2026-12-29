@@ -14,6 +14,7 @@
   <symbol id="i-leave" viewBox="0 0 16 16"><path d="M6.25 13.25h-2.5c-.55 0-1-.45-1-1v-8.5c0-.55.45-1 1-1h2.5M10.25 5 13.25 8l-3 3M13 8H6.5"/></symbol>
   <symbol id="i-tab" viewBox="0 0 16 16"><rect x="2" y="2.75" width="12" height="10.5" rx="1.75"/><path d="M2 6h12M7.25 2.75V6"/></symbol>
   <symbol id="i-go" viewBox="0 0 16 16"><path d="m6.25 4 4 4-4 4"/></symbol>
+  <symbol id="i-up" viewBox="0 0 16 16"><path d="m4.5 10 3.5-3.5 3.5 3.5"/></symbol>
   <symbol id="i-globe" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.75"/><path d="M2.25 8h11.5M8 2.25c1.7 1.6 2.5 3.5 2.5 5.75S9.7 12.15 8 13.75C6.3 12.15 5.5 10.25 5.5 8S6.3 3.85 8 2.25"/></symbol>
   <symbol id="i-alert" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.75"/><path d="M8 5v3.5M8 10.95v.050"/></symbol>
   <symbol id="i-auto" viewBox="0 0 16 16"><rect x="2" y="2.75" width="12" height="8" rx="1.5"/><path d="M6 13.25h4M8 10.75v2.5"/></symbol>
@@ -75,7 +76,8 @@
 </main>
 
 <footer>
-  <span class="lang"><svg><use href="#i-globe"/></svg><select id="lang" data-label="lang"></select></span>
+  <button id="lang" popovertarget="langs" aria-haspopup="listbox"><svg><use href="#i-globe"/></svg><span></span><svg class="chevron"><use href="#i-up"/></svg></button>
+  <div id="langs" popover role="listbox"></div>
   <fieldset id="theme">
     <legend class="sr" data-t="theme"></legend>
     <label data-tip="themeAuto"><input type="radio" name="theme" value="auto" class="sr"><svg><use href="#i-auto"/></svg></label>

@@ -32,7 +32,7 @@ for (const [, path] of html.matchAll(/(?:src|href)="([\w./-]+\.\w+)"/g)) expect(
 const code = html + read('extension/popup.js') + read('extension/background.js');
 const keys = Object.keys(TEXT.en);
 for (const key of keys) expect(new RegExp(`["']${key}["']`).test(code), `the text "${key}" is never used`);
-for (const [, key] of code.matchAll(/data-(?:t|ph|label|tip)="(\w+)"/g)) expect(keys.includes(key), `popup.html uses a missing text: ${key}`);
+for (const [, key] of code.matchAll(/data-(?:t|ph|tip)="(\w+)"/g)) expect(keys.includes(key), `popup.html uses a missing text: ${key}`);
 
 const holes = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
 expect(Object.keys(LANGS).join() === Object.keys(TEXT).join(), 'LANGS and TEXT list different languages');
