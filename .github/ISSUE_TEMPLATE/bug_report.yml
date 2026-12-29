@@ -1,0 +1,48 @@
+name: Bug report
+description: Something in CoPause does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out room codes, private addresses and anything else you would not post publicly.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what did you see instead?
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      placeholder: |
+        1. Create a room
+        2. My friend joins
+        3. …
+    validations: { required: true }
+  - type: dropdown
+    id: who
+    attributes:
+      label: Who sees the problem?
+      options: [Only me, Only my friend, Both of us, I don't know]
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: CoPause version
+      description: It is on the extension's card at chrome://extensions
+      placeholder: 1.1.0
+    validations: { required: true }
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system
+      description: Both people's, if they differ
+      placeholder: Chrome 143 on Windows 11, Edge 143 on Windows 10
+    validations: { required: true }
+  - type: textarea
+    id: log
+    attributes:
+      label: Errors
+      description: If the extension's card has an Errors button, paste what it shows
+      render: text

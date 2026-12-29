@@ -1,0 +1,30 @@
+name: Site report
+description: Tell us how CoPause works on a video site, good or bad
+labels: [site]
+body:
+  - type: input
+    id: site
+    attributes:
+      label: Site
+      description: The address of the site. A link to a public video helps, a private one does not
+    validations: { required: true }
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What stays in sync?
+      options:
+        - label: Play and pause
+        - label: Seeking
+        - label: Speed
+        - label: Opening the next video or episode
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: What went wrong, and for whom? Does it need an account or show ads?
+  - type: input
+    id: version
+    attributes:
+      label: CoPause version and browser
+      placeholder: 1.1.0, Chrome 143 on Windows 11
+    validations: { required: true }
