@@ -68,8 +68,8 @@ From here on, use the player as usual. **Leave the room** ends the sync, and the
 | Netflix | Yes | No, its player breaks when an extension seeks |
 | Browser pages, extension stores, local files | No | No |
 
-CoPause is new. Sync has been tested between two browsers on sample pages, not yet on every popular site. If a site
-misbehaves, [open an issue](https://github.com/Darkillexxx/CoPause/issues/new) with its address.
+This is how CoPause is built to behave. So far it has been tested between two browsers on sample pages, not on real
+video sites or Netflix. If a site misbehaves, [open an issue](https://github.com/Darkillexxx/CoPause/issues/new) with its address.
 
 ## FAQ
 
