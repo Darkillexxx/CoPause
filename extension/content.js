@@ -184,7 +184,10 @@
     seek: 'M8 4.5V8l2.25 1.5M8 2.25a5.75 5.75 0 1 1 0 11.5 5.75 5.75 0 0 1 0-11.5Z',
     rate: 'M2.75 11.5a5.75 5.75 0 1 1 10.5 0M8 9.5l2.5-3',
     joined: 'M8 3.5v9M3.5 8h9',
-    left: 'M3.5 8h9'
+    left: 'M3.5 8h9',
+    nowHost: 'M3 5.5 5.5 8 8 3.5 10.5 8 13 5.5l-1 6.5H4Z',
+    onlyHost: 'M4.25 7.25h7.5v5.5h-7.5ZM5.75 7.25V5.5a2.25 2.25 0 0 1 4.5 0v1.75',
+    everyone: 'M4.25 7.25h7.5v5.5h-7.5ZM5.75 7.25V5.5a2.25 2.25 0 0 1 4.3-.9'
   };
   const CSS = `
     .notice { all: initial; pointer-events: none; box-sizing: border-box; display: flex; align-items: center; gap: 9px; max-width: min(420px, 86vw);

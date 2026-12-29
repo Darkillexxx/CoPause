@@ -72,7 +72,14 @@ export const TEXT = {
     themeDark: "Dark",
     joined: "joined the room",
     left: "left the room",
-    privacy: "Privacy policy"
+    privacy: "Privacy policy",
+    host: "Host",
+    onlyMe: "Only I control the video",
+    onlyHost: "Only the host controls the video",
+    everyone: "Everyone can control the video",
+    makeHost: "Make {name} the host",
+    nowHost: "is now the host",
+    readyGuest: "The host will open a page with a video."
   },
   de: {
     lang: "Sprache",
@@ -120,7 +127,14 @@ export const TEXT = {
     themeDark: "Dunkel",
     joined: "ist jetzt im Raum",
     left: "hat den Raum verlassen",
-    privacy: "Datenschutz"
+    privacy: "Datenschutz",
+    host: "Host",
+    onlyMe: "Nur ich steuere das Video",
+    onlyHost: "Nur der Host steuert das Video",
+    everyone: "Alle können das Video steuern",
+    makeHost: "{name} zum Host machen",
+    nowHost: "ist jetzt Host",
+    readyGuest: "Der Host öffnet eine Seite mit Video."
   },
   es: {
     lang: "Idioma",
@@ -168,7 +182,14 @@ export const TEXT = {
     themeDark: "Oscuro",
     joined: "ha entrado en la sala",
     left: "ha salido de la sala",
-    privacy: "Política de privacidad"
+    privacy: "Política de privacidad",
+    host: "Anfitrión",
+    onlyMe: "Solo yo controlo el vídeo",
+    onlyHost: "Solo el anfitrión controla el vídeo",
+    everyone: "Todos pueden controlar el vídeo",
+    makeHost: "Hacer anfitrión a {name}",
+    nowHost: "es ahora el anfitrión",
+    readyGuest: "El anfitrión abrirá una página con un vídeo."
   },
   fr: {
     lang: "Langue",
@@ -216,7 +237,14 @@ export const TEXT = {
     themeDark: "Sombre",
     joined: "a rejoint le salon",
     left: "a quitté le salon",
-    privacy: "Confidentialité"
+    privacy: "Confidentialité",
+    host: "Hôte",
+    onlyMe: "Moi seul contrôle la vidéo",
+    onlyHost: "Seul l’hôte contrôle la vidéo",
+    everyone: "Tout le monde peut contrôler la vidéo",
+    makeHost: "Nommer {name} hôte",
+    nowHost: "est maintenant l’hôte",
+    readyGuest: "L’hôte va ouvrir une page avec une vidéo."
   },
   it: {
     lang: "Lingua",
@@ -264,7 +292,14 @@ export const TEXT = {
     themeDark: "Scuro",
     joined: "è nella stanza",
     left: "ha lasciato la stanza",
-    privacy: "Informativa sulla privacy"
+    privacy: "Informativa sulla privacy",
+    host: "Host",
+    onlyMe: "Solo io controllo il video",
+    onlyHost: "Solo l’host controlla il video",
+    everyone: "Tutti possono controllare il video",
+    makeHost: "Rendi host {name}",
+    nowHost: "è ora l’host",
+    readyGuest: "L’host aprirà una pagina con un video."
   },
   'pt-BR': {
     lang: "Idioma",
@@ -312,7 +347,14 @@ export const TEXT = {
     themeDark: "Escuro",
     joined: "entrou na sala",
     left: "saiu da sala",
-    privacy: "Política de privacidade"
+    privacy: "Política de privacidade",
+    host: "Anfitrião",
+    onlyMe: "Só eu controlo o vídeo",
+    onlyHost: "Só o anfitrião controla o vídeo",
+    everyone: "Todos podem controlar o vídeo",
+    makeHost: "Tornar {name} anfitrião",
+    nowHost: "agora é o anfitrião",
+    readyGuest: "O anfitrião vai abrir uma página com vídeo."
   },
   nl: {
     lang: "Taal",
@@ -360,7 +402,14 @@ export const TEXT = {
     themeDark: "Donker",
     joined: "is nu in de kamer",
     left: "heeft de kamer verlaten",
-    privacy: "Privacybeleid"
+    privacy: "Privacybeleid",
+    host: "Host",
+    onlyMe: "Alleen ik bedien de video",
+    onlyHost: "Alleen de host bedient de video",
+    everyone: "Iedereen kan de video bedienen",
+    makeHost: "Maak {name} host",
+    nowHost: "is nu de host",
+    readyGuest: "De host opent een pagina met een video."
   },
   pl: {
     lang: "Język",
@@ -408,7 +457,14 @@ export const TEXT = {
     themeDark: "Ciemny",
     joined: "jest już w pokoju",
     left: "opuszcza pokój",
-    privacy: "Polityka prywatności"
+    privacy: "Polityka prywatności",
+    host: "Gospodarz",
+    onlyMe: "Tylko ja steruję filmem",
+    onlyHost: "Tylko gospodarz steruje filmem",
+    everyone: "Wszyscy mogą sterować filmem",
+    makeHost: "Ustaw gospodarza: {name}",
+    nowHost: "jest teraz gospodarzem",
+    readyGuest: "Gospodarz otworzy stronę z filmem."
   },
   cs: {
     lang: "Jazyk",
@@ -456,7 +512,14 @@ export const TEXT = {
     themeDark: "Tmavý",
     joined: "je v místnosti",
     left: "už není v místnosti",
-    privacy: "Zásady ochrany soukromí"
+    privacy: "Zásady ochrany soukromí",
+    host: "Hostitel",
+    onlyMe: "Video ovládám jen já",
+    onlyHost: "Video ovládá jen hostitel",
+    everyone: "Video mohou ovládat všichni",
+    makeHost: "Předat roli hostitele: {name}",
+    nowHost: "je teď hostitel",
+    readyGuest: "Hostitel otevře stránku s videem."
   },
   hu: {
     lang: "Nyelv",
@@ -504,7 +567,14 @@ export const TEXT = {
     themeDark: "Sötét",
     joined: "belépett a szobába",
     left: "kilépett a szobából",
-    privacy: "Adatvédelem"
+    privacy: "Adatvédelem",
+    host: "Házigazda",
+    onlyMe: "Csak én vezérlem a videót",
+    onlyHost: "Csak a házigazda vezérli a videót",
+    everyone: "Mindenki vezérelheti a videót",
+    makeHost: "Legyen a házigazda: {name}",
+    nowHost: "mostantól a házigazda",
+    readyGuest: "A házigazda megnyit egy videós oldalt."
   },
   ro: {
     lang: "Limbă",
@@ -552,7 +622,14 @@ export const TEXT = {
     themeDark: "Închis",
     joined: "a intrat în cameră",
     left: "a ieșit din cameră",
-    privacy: "Confidențialitate"
+    privacy: "Confidențialitate",
+    host: "Gazdă",
+    onlyMe: "Doar eu controlez videoclipul",
+    onlyHost: "Doar gazda controlează videoclipul",
+    everyone: "Toți pot controla videoclipul",
+    makeHost: "Fă gazdă: {name}",
+    nowHost: "este acum gazda",
+    readyGuest: "Gazda va deschide o pagină cu un video."
   },
   sr: {
     lang: "Jezik",
@@ -600,7 +677,14 @@ export const TEXT = {
     themeDark: "Tamna",
     joined: "je sada u sobi",
     left: "više nije u sobi",
-    privacy: "Politika privatnosti"
+    privacy: "Politika privatnosti",
+    host: "Domaćin",
+    onlyMe: "Samo ja upravljam videom",
+    onlyHost: "Samo domaćin upravlja videom",
+    everyone: "Svi mogu da upravljaju videom",
+    makeHost: "Novi domaćin: {name}",
+    nowHost: "je sada domaćin",
+    readyGuest: "Domaćin će otvoriti stranicu sa videom."
   },
   sv: {
     lang: "Språk",
@@ -648,7 +732,14 @@ export const TEXT = {
     themeDark: "Mörkt",
     joined: "är nu i rummet",
     left: "har lämnat rummet",
-    privacy: "Integritetspolicy"
+    privacy: "Integritetspolicy",
+    host: "Värd",
+    onlyMe: "Bara jag styr videon",
+    onlyHost: "Bara värden styr videon",
+    everyone: "Alla kan styra videon",
+    makeHost: "Gör {name} till värd",
+    nowHost: "är nu värd",
+    readyGuest: "Värden öppnar en sida med en video."
   },
   tr: {
     lang: "Dil",
@@ -696,7 +787,14 @@ export const TEXT = {
     themeDark: "Koyu",
     joined: "odaya katıldı",
     left: "odadan ayrıldı",
-    privacy: "Gizlilik politikası"
+    privacy: "Gizlilik politikası",
+    host: "Oda sahibi",
+    onlyMe: "Videoyu yalnızca ben yönetirim",
+    onlyHost: "Videoyu yalnızca oda sahibi yönetir",
+    everyone: "Videoyu herkes yönetebilir",
+    makeHost: "Oda sahibi yap: {name}",
+    nowHost: "artık oda sahibi",
+    readyGuest: "Oda sahibi videolu bir sayfa açacak."
   },
   uk: {
     lang: "Мова",
@@ -744,7 +842,14 @@ export const TEXT = {
     themeDark: "Темна",
     joined: "тепер у кімнаті",
     left: "більше не в кімнаті",
-    privacy: "Конфіденційність"
+    privacy: "Конфіденційність",
+    host: "Хост",
+    onlyMe: "Керую тільки я",
+    onlyHost: "Керує лише хост",
+    everyone: "Керувати можуть усі",
+    makeHost: "Зробити хостом: {name}",
+    nowHost: "тепер хост",
+    readyGuest: "Хост відкриє сторінку з відео."
   },
   ru: {
     lang: "Язык",
@@ -792,7 +897,14 @@ export const TEXT = {
     themeDark: "Тёмная",
     joined: "теперь в комнате",
     left: "больше не в комнате",
-    privacy: "Конфиденциальность"
+    privacy: "Конфиденциальность",
+    host: "Хост",
+    onlyMe: "Управляю только я",
+    onlyHost: "Управляет только хост",
+    everyone: "Управлять могут все",
+    makeHost: "Сделать хостом: {name}",
+    nowHost: "теперь хост",
+    readyGuest: "Хост откроет страницу с видео."
   },
   ar: {
     lang: "اللغة",
@@ -840,7 +952,14 @@ export const TEXT = {
     themeDark: "داكن",
     joined: "انضم إلى الغرفة",
     left: "غادر الغرفة",
-    privacy: "سياسة الخصوصية"
+    privacy: "سياسة الخصوصية",
+    host: "المضيف",
+    onlyMe: "أنا فقط أتحكم في الفيديو",
+    onlyHost: "المضيف فقط يتحكم في الفيديو",
+    everyone: "يمكن للجميع التحكم في الفيديو",
+    makeHost: "تعيين {name} مضيفًا",
+    nowHost: "أصبح المضيف",
+    readyGuest: "سيفتح المضيف صفحة بها فيديو."
   },
   he: {
     lang: "שפה",
@@ -888,7 +1007,14 @@ export const TEXT = {
     themeDark: "כהה",
     joined: "הצטרפות לחדר",
     left: "יציאה מהחדר",
-    privacy: "מדיניות פרטיות"
+    privacy: "מדיניות פרטיות",
+    host: "מארח",
+    onlyMe: "רק אני שולט/ת בסרטון",
+    onlyHost: "רק המארח שולט בסרטון",
+    everyone: "כולם יכולים לשלוט בסרטון",
+    makeHost: "להפוך את {name} למארח",
+    nowHost: "עכשיו המארח",
+    readyGuest: "המארח יפתח דף עם סרטון."
   },
   ko: {
     lang: "언어",
@@ -936,7 +1062,14 @@ export const TEXT = {
     themeDark: "다크",
     joined: "님이 들어왔습니다",
     left: "님이 나갔습니다",
-    privacy: "개인정보 처리방침"
+    privacy: "개인정보 처리방침",
+    host: "호스트",
+    onlyMe: "나만 동영상 제어",
+    onlyHost: "호스트만 동영상을 제어할 수 있습니다",
+    everyone: "모두가 동영상을 제어할 수 있습니다",
+    makeHost: "{name} 님을 호스트로 지정",
+    nowHost: "님이 이제 호스트입니다",
+    readyGuest: "호스트가 동영상이 있는 페이지를 엽니다."
   },
   'zh-CN': {
     lang: "语言",
@@ -984,7 +1117,14 @@ export const TEXT = {
     themeDark: "深色",
     joined: "加入了房间",
     left: "离开了房间",
-    privacy: "隐私政策"
+    privacy: "隐私政策",
+    host: "房主",
+    onlyMe: "只有我能控制视频",
+    onlyHost: "只有房主能控制视频",
+    everyone: "所有人都能控制视频",
+    makeHost: "将 {name} 设为房主",
+    nowHost: "现在是房主",
+    readyGuest: "房主将打开有视频的页面。"
   }
 };
 

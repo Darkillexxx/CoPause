@@ -85,7 +85,7 @@ test('a reload does not disturb the other person', async () => {
   await sleep(5000);
   const later = await state(y);
   assert.ok(!later.paused && later.time > time + 3, 'the friend was interrupted');
-  if ((await state(x)).paused) await click(x); // the browser may hold the sound until a click
+  await x.locator('video').evaluate((v) => v.play()); // the browser may hold the sound until the user does something
   await agree(x, y, (s) => !s.paused);
 });
 

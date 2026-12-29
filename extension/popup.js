@@ -10,6 +10,7 @@ let theme = 'auto';
 let last = null;    // latest answer from the background script
 let tab = null;     // the tab the popup was opened on
 let shared = null;  // the shared tab, if it is open
+let drawn = '';     // what the row of people shows now
 let known = null;   // how many people were drawn before, to animate only the new ones
 let copied = 0;
 
@@ -72,7 +73,7 @@ function draw() {
   }
   $('home').hidden = !!r.code;
   $('room').hidden = $('state').hidden = !r.code;
-  if (!r.code) { known = null; return; }
+  if (!r.code) { known = null; drawn = ''; return; }
 
   drawStage(r);
   $('mycode').textContent = pretty(r.code);
@@ -80,13 +81,17 @@ function draw() {
   $('copy').querySelector('use').setAttribute('href', copied ? '#i-check' : '#i-copy');
   $('copy').lastElementChild.textContent = t(lang, copied ? 'copied' : 'copy');
 
-  const here = shared && tab && shared.id === tab.id;
-  $('share').hidden = !!here;
+  const here = !!shared && shared.id === tab?.id;
+  const locked = r.only && !r.host;
+  $('share').hidden = here || locked;
   $('shared').hidden = !r.url;
-  $('shared').classList.toggle('here', !!here);
+  $('shared').classList.toggle('here', here);
   $('shared-title').textContent = t(lang, here ? 'thisShared' : shared ? 'show' : 'reopen');
   $('shared-text').textContent = shared?.title || (r.url ? new URL(r.url).hostname : '');
   $('follow').checked = r.follow;
+  $('follow').parentElement.hidden = locked;
+  $('only').checked = r.only;
+  $('only-row').hidden = !r.host;
 }
 
 function drawStage(r) {
@@ -94,7 +99,8 @@ function drawStage(r) {
     : !r.peers.length ? 'waiting' : r.url ? 'sync' : 'ready';
   const words = {
     offline: ['errNet', 'errNetText'], connecting: ['connecting', 'connectText'], waiting: ['waitTitle', 'waitText'],
-    ready: ['readyTitle', 'readyText'], sync: ['syncTitle', 'syncText']
+    ready: ['readyTitle', r.only && !r.host ? 'readyGuest' : 'readyText'],
+    sync: ['syncTitle', r.only ? 'onlyHost' : 'syncText']
   }[state];
   $('stage').className = state;
   $('state').className = r.online ? 'online' : state;
@@ -102,22 +108,46 @@ function drawStage(r) {
   say($('stage-title'), t(lang, words[0]));
   say($('stage-text'), t(lang, words[1]));
 
-  const names = r.peers.map((n) => n || t(lang, 'friend'));
-  const people = [{ name: r.name || t(lang, 'you'), cls: 'you' }];
-  for (const name of names.slice(0, 4)) people.push({ name, cls: '' });
-  if (!names.length) people.push({ name: '', cls: 'empty' });
-  $('people').replaceChildren(...people.map(({ name, cls }, i) => {
+  drawPeople(r);
+}
+
+function drawPeople(r) {
+  const others = r.peers.map((p) => ({ ...p, name: p.name || t(lang, 'friend') }));
+  const people = [{ name: r.name || t(lang, 'you'), host: r.host, cls: 'you' }, ...others.slice(0, 4)];
+  if (!others.length) people.push({ name: '', cls: 'empty' });
+  const names = others.map((p) => p.name).join(', ');
+  $('people').ariaLabel = names ? t(lang, 'people', { names }) : t(lang, 'waitTitle');
+
+  // Redraw only on a change, so that nothing flickers or loses the focus
+  const picture = JSON.stringify([people, r.host, lang]);
+  if (picture === drawn) return;
+  drawn = picture;
+  $('people').replaceChildren(...people.map((p, i) => {
     const li = document.createElement('li');
+    const bar = document.createElement('i');
     const label = document.createElement('span');
-    li.className = cls;
-    if (!cls && known !== null && i > known) li.classList.add('new');
-    label.textContent = label.title = name;
+    li.className = p.cls || '';
+    if (!p.cls && known !== null && i > known) li.classList.add('new');
+    label.textContent = label.title = p.name;
     label.dir = 'auto';
-    li.append(document.createElement('i'), label);
+    if (p.host) {
+      const crown = $('person').querySelector('svg').cloneNode(true);
+      crown.role = 'img';
+      crown.ariaLabel = bar.title = t(lang, 'host');
+      bar.append(crown);
+    }
+    // The host can hand the room over by clicking a friend
+    const box = r.host && p.knows ? document.createElement('button') : li;
+    box.append(bar, label);
+    if (box !== li) {
+      box.dataset.id = p.id;
+      box.title = t(lang, 'makeHost', { name: p.name });
+      box.ariaHasPopup = 'dialog';
+      li.append(box);
+    }
     return li;
   }));
-  $('people').ariaLabel = names.length ? t(lang, 'people', { names: names.join(', ') }) : t(lang, 'waitTitle');
-  known = names.length;
+  known = others.length;
 }
 
 // Screen readers repeat a status when its text is set again, so set it only when it changes
@@ -149,6 +179,24 @@ $('copy').addEventListener('click', async () => {
 $('share').addEventListener('click', () => run('share', { tabId: tab?.id }));
 $('shared').addEventListener('click', () => { if (!$('shared').classList.contains('here')) run('show'); });
 $('follow').addEventListener('change', (e) => run('follow', { on: e.target.checked }));
+$('only').addEventListener('change', (e) => run('only', { on: e.target.checked }));
+$('people').addEventListener('click', (e) => {
+  const person = e.target.closest('button');
+  if (!person) return;
+  const menu = $('person');
+  menu.dataset.id = person.dataset.id;
+  menu.querySelector('span').textContent = person.title;
+  menu.showPopover();
+  const at = person.getBoundingClientRect();
+  const left = at.left + (at.width - menu.offsetWidth) / 2;
+  menu.style.left = `${Math.max(8, Math.min(left, innerWidth - menu.offsetWidth - 8))}px`;
+  menu.style.top = `${at.bottom + 4}px`;
+  menu.firstElementChild.focus();
+});
+$('person').addEventListener('click', () => {
+  $('person').hidePopover();
+  run('host', { id: $('person').dataset.id });
+});
 $('leave').addEventListener('click', () => run('leave'));
 $('allow').addEventListener('click', async () => {
   $('access').hidden = await chrome.permissions.request(SITES);

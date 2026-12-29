@@ -3,13 +3,17 @@ import { RTL, t } from './i18n.js';
 
 // S: everything that must survive a service worker restart (kept in storage.session).
 //   rev + leader: number of the latest action and who made it. The higher number wins.
+//   host: who runs the room, at first the person who created it. only: whether the host alone controls the video.
+//   hv: number of the latest change of those two. Again the higher number wins.
 const WHYS = ['play', 'pause', 'seek', 'rate'];
-const EMPTY = { code: null, me: null, name: '', tabId: null, url: null, rev: 0, leader: '', follow: true, last: null };
+const EMPTY = { code: null, me: null, name: '', tabId: null, url: null, rev: 0, leader: '', follow: true, last: null,
+  host: null, only: false, hv: 0 };
 let S = { ...EMPTY };
 let room = null;
 let wasOnline = false;
 let offlineSince = 0;
-let peers = {};      // id -> { name, seen, rtt }
+let onlineSince = 0;
+let peers = {};      // id -> { name, seen, rtt, knows: understands hosts (1.2.0 and newer) }
 let frames = {};     // frameId -> { score, at }
 let mainFrame = null;
 let localUrl = null; // where the tab really is right now
@@ -45,7 +49,10 @@ async function connect() {
 
 function onStatus() {
   const online = !!room?.online;
-  if (online && !wasOnline) send({ t: 'hello' });
+  if (online && !wasOnline) {
+    onlineSince = Date.now();
+    send({ t: 'hello' });
+  }
   if (!online && wasOnline) offlineSince = Date.now();
   wasOnline = online;
   badge();
@@ -64,7 +71,8 @@ function refreshPopup() {
 }
 
 function send(m) {
-  return room?.send({ ...m, from: S.me, name: S.name });
+  const h = S.host && { id: S.host, only: S.only, v: S.hv };
+  return room?.send({ ...m, from: S.me, name: S.name, h });
 }
 
 function age(st) {
@@ -88,14 +96,17 @@ async function onRemote(m) {
   const p = (peers[m.from] ||= { rtt: 0.2 });
   p.name = String(m.name || '').slice(0, 24);
   p.seen = Date.now();
+  p.knows ||= 'h' in m;
   if (isNew && m.t !== 'bye') badge();
 
   if (m.t === 'bye') {
     if (!isNew) toMain({ t: 'note', why: 'left', who: p.name || t(lang, 'friend') });
     delete peers[m.from];
     await badge();
+    if (m.from === S.host) await adoptHost();
     return adoptLeader();
   }
+  await learnHost(m.h);
   if (m.t === 'hello') {
     if (isNew) toMain({ t: 'note', why: 'joined', who: p.name || t(lang, 'friend') });
     await send({ t: 'beat', ...stamp(), st: age(S.last) });
@@ -113,7 +124,16 @@ async function onRemote(m) {
 
   // nav, act and beat carry rev/leader/url and, possibly, the video state
   if (!Number.isFinite(m.rev) || !m.url || !isWeb(m.url)) return;
-  const fresh = newer(m);
+  if (S.only && m.leader !== S.host) {
+    // Someone acted before they heard about the mode, or has a version without hosts: put things back
+    if (S.host === S.me && newer(m)) {
+      S.rev = m.rev;
+      await act({});
+      await send({ t: 'act', ...stamp(), st: age(S.last) });
+    }
+    return;
+  }
+  const fresh = newer(m) || (S.only && S.leader !== S.host);
   if (!fresh && !(m.rev === S.rev && m.leader === S.leader)) return;
 
   const st = cleanState(m.st);
@@ -147,12 +167,52 @@ function cleanState(st) {
   };
 }
 
-// If the leader is gone, the member with the smallest id takes over.
+// If the leader is gone, the member with the smallest id takes over. When only the host is in control, it is the host.
 async function adoptLeader() {
   if (!S.url || S.leader === S.me || peers[S.leader]) return;
-  if (Object.keys(peers).some((id) => id < S.me)) return;
+  if (S.only ? S.host !== S.me : Object.keys(peers).some((id) => id < S.me)) return;
+  await lead();
+}
+
+async function lead() {
   await act({});
+  if (!S.url) return;
   await send({ t: 'beat', ...stamp(), st: age(S.last) });
+  toMain({ t: 'report' });
+}
+
+// ---------- host ----------
+
+const locked = () => S.only && S.host !== S.me;
+const nameOf = (id) => (id === S.me ? S.name || t(lang, 'you') : peers[id]?.name || t(lang, 'friend'));
+
+async function setHost(id, only) {
+  // A room without a known host starts from 0, so the person who created it (1) always wins
+  await applyHost({ id, only, v: S.host ? S.hv + 1 : 0 });
+  await send({ t: 'host' });
+}
+
+async function learnHost(h) {
+  if (!h || typeof h.id !== 'string' || !Number.isFinite(h.v)) return;
+  if (S.host && (h.v < S.hv || (h.v === S.hv && h.id >= S.host))) return;
+  await applyHost({ id: h.id, only: !!h.only, v: h.v });
+}
+
+async function applyHost({ id, only, v }) {
+  const before = { host: S.host, only: S.only };
+  Object.assign(S, { host: id, only, hv: v });
+  await save();
+  if (before.host && before.host !== id) toMain({ t: 'note', why: 'nowHost', who: nameOf(id) });
+  else if (before.host && before.only !== only) toMain({ t: 'note', why: only ? 'onlyHost' : 'everyone' });
+  if (only && id === S.me) await lead();
+  refreshPopup();
+}
+
+// If the host is gone, the member with the smallest id becomes the host
+async function adoptHost() {
+  if (S.host === S.me || peers[S.host]) return;
+  if (Object.entries(peers).some(([id, p]) => p.knows && id < S.me)) return;
+  await setHost(S.me, S.only);
 }
 
 async function tick() {
@@ -162,6 +222,8 @@ async function tick() {
   const old = Object.keys(peers).filter((id) => Date.now() - peers[id].seen > 65000);
   for (const id of old) delete peers[id];
   if (old.length) await badge();
+  // Right after connecting we have not heard from everyone yet
+  if (room.online && Date.now() - onlineSince > 10000) await adoptHost();
   await adoptLeader();
   await send({ t: 'ping', ts: Date.now() });
   if (S.leader === S.me && S.url) await send({ t: 'beat', ...stamp() });
@@ -219,7 +281,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, info) => {
   if (info.status === 'complete' && guard > Date.now()) guard = Date.now() + 1500;
   if (!info.url || !isWeb(info.url) || info.url === localUrl) return;
   localUrl = info.url;
-  if (guard > Date.now() || !S.follow) return;
+  if (guard > Date.now() || !S.follow || locked()) return;
   frames = {};
   mainFrame = null;
   await act({ url: info.url, last: null });
@@ -279,6 +341,10 @@ async function onContent(m, frameId) {
   if (m.t === 'act') {
     if (m.gesture) pickMain(frameId, Math.max(m.score, (frames[mainFrame]?.score || 0) + 1));
     if (frameId !== mainFrame) return;
+    if (locked()) {
+      if (S.last) toMain({ t: 'apply', st: age(S.last), act: true, why: 'onlyHost' });
+      return;
+    }
     const st = cleanState(m.st);
     await act({ last: { ...st, at: Date.now() } });
     await send({ t: 'act', ...stamp(), st, why: m.why });
@@ -313,6 +379,7 @@ const commands = {
     if (c.length !== 12) throw new Error('errCode');
     if (room) await commands.leave();
     S = { ...EMPTY, code: c, me: crypto.randomUUID(), name: String(name || '').trim().slice(0, 24) };
+    if (code === undefined) Object.assign(S, { host: S.me, hv: 1 });
     await chrome.storage.local.set({ name: S.name });
     await save();
     await connect();
@@ -329,7 +396,12 @@ const commands = {
     await save();
     await badge();
   },
-  async share({ tabId }) { await shareTab(tabId); },
+  async share({ tabId }) {
+    if (locked()) throw new Error('onlyHost');
+    await shareTab(tabId);
+  },
+  async only({ on }) { if (S.host === S.me) await setHost(S.me, !!on); },
+  async host({ id }) { if (S.host === S.me && peers[id]?.knows) await setHost(id, S.only); },
   async show() {
     if (S.tabId == null) return openShared(S.url);
     const tab = await chrome.tabs.update(S.tabId, { active: true });
@@ -352,7 +424,8 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
       reply({
         ok: true, code: S.code, name: S.name, url: S.url, tabId: S.tabId, follow: S.follow,
         online: !!room?.online, offlineFor: room?.online ? 0 : Date.now() - offlineSince,
-        peers: Object.values(peers).map((p) => p.name)
+        host: S.host === S.me, only: S.only,
+        peers: Object.entries(peers).map(([id, p]) => ({ id, name: p.name, host: id === S.host, knows: !!p.knows }))
       });
     } catch (e) {
       reply({ ok: false, error: e.message });
