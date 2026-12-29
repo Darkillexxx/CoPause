@@ -40,6 +40,7 @@ HOW IT WORKS
 
 WHAT YOU GET
 • Play, pause, seeking and speed stay in sync, and either of you can control them
+• The person who creates the room is the host, and can keep the controls to themselves
 • A short notice says who paused or skipped, in fullscreen too
 • If one player falls behind, it is brought back to the right moment
 • Links you follow can open for your friend as well. You can turn this off
@@ -97,13 +98,15 @@ All three certifications apply: data is not sold, not used for unrelated purpose
 
 ## Test instructions
 
+At most 500 characters.
+
 ```
-No account is needed. The extension connects two browsers, so please load it in two Chrome profiles.
+No account needed. CoPause connects two browsers, so please use two Chrome profiles.
 
 1. Profile A: click the icon, then "Create a room". Copy the code.
-2. Profile B: click the icon, paste the code and click "Join".
-3. Profile A: open any page with an HTML5 video, click the icon, then "Open this tab for my friend".
-4. The page opens in profile B. Play, pause or seek in either profile and the other one follows.
+2. Profile B: click the icon, paste the code, click "Join".
+3. Profile A: open a page with an HTML5 video, click the icon, then "Open this tab for my friend".
+4. The page opens in B. Play, pause or seek in either profile: the other follows.
 
-If profile B shows "Click here to watch together", click it once. Chrome does not start sound without a click.
+If B shows "Click here to watch together", click it once.
 ```

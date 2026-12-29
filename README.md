@@ -35,11 +35,14 @@ To update, replace the files in that folder and click the reload button on the e
 2. Your friend enters it and clicks **Join**. The second bar fills in: together you make a pause sign.
 3. Open a page with a video and click **Open this tab for my friend**.
 
-From then on, either of you can play, pause, skip or change the speed. A short notice over the video says who
-did it, in fullscreen too. If one player drifts more than about 1.5 seconds away, CoPause brings it back.
+From then on, everyone can play, pause, skip or change the speed. A short notice over the video says who did it, in
+fullscreen too. If one player drifts more than about 1.5 seconds away, CoPause brings it back.
+
+The person who creates the room is the host, marked with a crown. Turn on **Only I control the video** to keep the
+controls to yourself, or click a friend's bar to make them the host. If the host leaves, the next person takes over.
 
 > [!IMPORTANT]
-> Anyone with the code can open pages in your shared tab. Give it only to people you trust.
+> Anyone with the code can open pages in your shared tab, unless the host keeps control. Give it only to people you trust.
 
 ## Compatibility
 

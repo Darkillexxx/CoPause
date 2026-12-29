@@ -19,6 +19,8 @@ the browser version.
   identifier are derived from it with PBKDF2, and messages are encrypted and authenticated with AES-GCM.
 - Everyone who has the code is trusted. They can read messages, act under any name, control the video and open `http`
   and `https` pages in your shared tab.
+- **Only I control the video** is a convenience for friends, not a security boundary. It is enforced by the extension in
+  each browser, so someone in the room with a modified copy could ignore it.
 - There is no forward secrecy: someone who recorded a room's traffic and later learns its code can read it.
 - The message servers cannot read or forge messages. They can see IP addresses, timing and sizes, and they can delay
   or drop messages.

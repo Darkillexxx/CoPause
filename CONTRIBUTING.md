@@ -36,6 +36,9 @@ npm run package    # dist/copause-<version>.zip for the Chrome Web Store
 **Order.** Every action carries a number and its author's ID. The higher number wins, and the ID breaks ties, so
 everyone ends up in the same state even after simultaneous clicks.
 
+**Host.** Every message says who the host is and whether only the host is in control, with a number that grows on each
+change. Guests undo their own changes in that mode. If a version without hosts sends one, the host puts things back.
+
 **Drift.** The last person who did something leads. Their position goes out every few seconds and the others correct
 themselves when they are more than 1.5 seconds away.
 

@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: December 29, 2026
+Last updated: December 30, 2026
 
 CoPause keeps videos in sync between people who join the same room. It has no accounts, analytics or advertising,
 and its developer does not receive or store your data. Each viewer loads the video from the original site.
@@ -14,7 +14,7 @@ a room, it sends:
 - the name you typed;
 - the address of the shared tab, including anything the address contains, such as search terms or access tokens;
 - the state of the player in that tab: playing or paused, position, length and speed;
-- a random ID made for this room visit, and message times.
+- a random ID made for this room visit, who the host is, and message times.
 
 While **Open links I follow for my friend too** is on, new addresses in the shared tab are sent as well. Addresses and
 titles of your other tabs are never sent. Neither are page contents, passwords, cookies or browsing history.
