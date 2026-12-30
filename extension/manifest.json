@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "CoPause: watch videos together with friends",
+  "name": "CoPause: Watch Party to Sync Videos with Friends",
   "short_name": "CoPause",
-  "version": "1.2.0",
-  "description": "Watch movies, series, anime and videos in sync: shared tab, play, pause and seek. Full site quality, no screen sharing.",
+  "version": "1.2.1",
+  "description": "Host a watch party and watch movies, series, anime and videos together in sync. Full site quality, no screen sharing.",
   "homepage_url": "https://github.com/Darkillexxx/CoPause",
   "minimum_chrome_version": "116",
   "permissions": ["scripting", "storage", "alarms", "webNavigation"],

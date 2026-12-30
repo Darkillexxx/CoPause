@@ -14,7 +14,7 @@ images in `store/`.
 
 ## Listing
 
-**Name:** CoPause: watch videos together with friends
+**Name:** CoPause: Watch Party to Sync Videos with Friends
 
 **Summary:** the `description` in `manifest.json`
 
@@ -29,7 +29,7 @@ images in `store/`.
 **Description:**
 
 ```
-Watch a video with a friend, each in your own browser. Press pause and it pauses for both of you. Skip back and you both hear the line again.
+CoPause is a watch party extension: watch videos together with friends, each in your own browser. Press pause and it pauses for everyone. Skip back and you all hear the line again.
 
 Everyone streams the video straight from the site. There is no screen share, so the picture is not compressed a second time.
 
