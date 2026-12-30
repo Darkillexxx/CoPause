@@ -19,6 +19,7 @@ let mainFrame = null;
 let localUrl = null; // where the tab really is right now
 let guard = 0;       // until then, address changes count as redirects, not as user actions
 let opening = null;
+let wishAt = 0;      // when the user pressed play in a player that does not know the shared position yet
 let lang = 'en';
 
 const save = () => chrome.storage.session.set({ S });
@@ -118,7 +119,7 @@ async function onRemote(m) {
     return;
   }
   if (m.t === 'want') {
-    if (S.leader === S.me) toMain({ t: 'report' });
+    if (S.leader === S.me && !toMain({ t: 'report' })) await sendLast();
     return;
   }
 
@@ -307,12 +308,21 @@ function clock(s) {
 }
 
 function toMain(m) {
-  if (S.tabId == null || mainFrame == null) return;
+  if (S.tabId == null || mainFrame == null) return false;
   // The page script has no texts of its own: it gets them in the current language with each message
   const ui = { unlock: t(lang, 'unlock'), rtl: RTL.includes(lang) };
   if (m.why) ui.what = t(lang, m.why, { t: clock(m.st?.time ?? 0), r: m.st?.rate });
   chrome.tabs.sendMessage(S.tabId, { to: 'content', ...m, ui }, { frameId: mainFrame }).catch(() => {});
+  return true;
 }
+
+// For someone who asks while our own player shows an ad or is loading
+async function sendLast() {
+  if (S.last) await send({ t: 'beat', ...stamp(), st: age(S.last) });
+}
+
+// A short clip where everyone watches something much longer. content.js has the same rule
+const isAd = (dur) => dur != null && S.last?.dur != null && dur < 120 && S.last.dur > dur * 3;
 
 function pickMain(frameId, score) {
   const now = Date.now();
@@ -329,16 +339,23 @@ function pickMain(frameId, score) {
 async function onContent(m, frameId) {
   if (m.t === 'video') {
     pickMain(frameId, m.score);
-    if (mainFrame !== frameId || !m.fresh) return;
+    if (mainFrame !== frameId || !m.fresh || isAd(m.dur)) return;
     // A new video appeared: give it the known state or ask the leader
     // A different length means a different video (say, the next episode), so the old position is useless
     const same = S.last && (S.last.dur == null || m.dur == null || Math.abs(S.last.dur - m.dur) < 5);
     if (same) toMain({ t: 'apply', st: age(S.last), first: true });
     else if (S.leader === S.me) toMain({ t: 'begin' });
-    else await send({ t: 'want' });
+    else {
+      // Nobody answers when the others have no video yet: then the one who pressed play starts it for everyone
+      if (m.wish) wishAt ||= Date.now();
+      if (m.wish && room?.online && !locked() && Date.now() - wishAt > 2500) toMain({ t: 'begin', lead: true });
+      else return send({ t: 'want' });
+    }
+    wishAt = 0;
     return;
   }
   if (m.t === 'act') {
+    if (isAd(m.st.dur)) return;
     if (m.gesture) pickMain(frameId, Math.max(m.score, (frames[mainFrame]?.score || 0) + 1));
     if (frameId !== mainFrame) return;
     if (locked()) {
@@ -356,6 +373,7 @@ async function onContent(m, frameId) {
     await save();
     await send({ t: 'beat', ...stamp(), st });
   }
+  if (m.t === 'busy' && frameId === mainFrame && S.leader === S.me) await sendLast();
 }
 
 // ---------- popup ----------

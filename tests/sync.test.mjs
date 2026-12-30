@@ -26,7 +26,11 @@ const closePages = async () => {
 };
 const set = (target, key, value) => (target.state ? target.set(key, value)
   : target.locator('video').evaluate((v, [k, x]) => { v[k] = x; }, [key, value]));
-const go = (target, time) => set(target, 'currentTime', time);
+// Seeks the way a person does: right after a key. Seeks a site makes by itself while its player starts are undone
+const go = async (target, time) => {
+  await target.keyboard?.press('Shift');
+  await set(target, 'currentTime', time);
+};
 const click = (target) => (target.state ? target.click() : target.locator('video').click({ position: { x: 300, y: 120 } }));
 
 test('both people see each other', async () => {

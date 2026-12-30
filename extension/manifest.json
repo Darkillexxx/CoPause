@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "CoPause: Watch Party to Sync Videos with Friends",
   "short_name": "CoPause",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Host a watch party and watch movies, series, anime and videos together in sync. Full site quality, no screen sharing.",
   "homepage_url": "https://github.com/Darkillexxx/CoPause",
   "minimum_chrome_version": "116",

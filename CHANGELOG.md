@@ -3,6 +3,14 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.2] - 2026-12-30
+
+### Fixed
+
+- Someone who opens the page later no longer pulls everyone back to the beginning, for example when their player shows
+  an ad first, loads only after a click, or is rewound by the site as it starts. The new player joins the others instead.
+- A play or pause pressed in a player that has just started no longer moves the film for everyone.
+
 ## [1.2.1] - 2026-12-30
 
 ### Changed

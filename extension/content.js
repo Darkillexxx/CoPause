@@ -3,7 +3,9 @@
 
   // Netflix breaks when currentTime is set directly, so there we only sync play, pause and speed
   const NO_SEEK = /(^|\.)netflix\.com$/.test(location.hostname);
-  const EVENTS = ['play', 'pause', 'seeked', 'ratechange', 'loadedmetadata', 'emptied'];
+  const EVENTS = ['play', 'pause', 'seeking', 'seeked', 'ratechange', 'loadedmetadata', 'emptied'];
+
+  const INPUTS = ['pointerdown', 'pointerup', 'keydown'];
 
   let on = false;
   let video = null;
@@ -11,9 +13,14 @@
   let sync = null;      // { paused, time, rate, at }: what the video should be like
   let selfSeek = null;  // a seek made by this script
   let graceUntil = 0;   // right after loading, sites touch the player themselves
-  let lastFix = 0;
+  let graceEnd = 0;     // a slow start makes that time longer, but not beyond this
+  let wish = false;     // the user pressed play before this player heard what the others are watching
+  let rough = false;    // the first position came from a player that was loading, so the next one is matched closely
+  let lastFix = -9;
   let pending = 0;
   let pendingSeek = false;
+  let lastInput = -9;
+  let handSeek = false; // the seek came right after a click or a key, so it is the user's and not the site's
   let held = false;     // a change waits for the seek to finish before it can be compared and sent
   let timer = 0;
   let n = 0;
@@ -24,6 +31,8 @@
   const gesture = () => !!navigator.userActivation?.isActive;
   const live = (v) => !Number.isFinite(v.duration);
   const ad = () => !!document.querySelector('.html5-video-player.ad-showing');
+  // A short clip where the others watch something much longer. The background script has the same rule
+  const isAd = (dur, shared) => dur < 120 && shared > dur * 3;
 
   async function tell(m) {
     try {
@@ -68,7 +77,7 @@
     if (fresh) {
       if (video) for (const e of EVENTS) video.removeEventListener(e, onEvent);
       video = best;
-      synced = held = false;
+      synced = held = wish = false;
       sync = null;
       if (video) for (const e of EVENTS) video.addEventListener(e, onEvent);
     }
@@ -90,7 +99,11 @@
     n++;
     if (unlock) place();
     const { top, fresh } = scan();
-    if (fresh || !synced || n % 5 === 0) tell({ t: 'video', score: top, fresh: !!video && !synced, dur: video && !live(video) ? video.duration : null });
+    if (video && !synced) wish ||= !video.paused && gesture();
+    if (synced && now() < graceUntil && video.readyState < 3) graceUntil = Math.min(now() + 4, graceEnd);
+    if (fresh || !synced || n % 5 === 0) {
+      tell({ t: 'video', score: top, fresh: !!video && !synced && !ad(), wish, dur: video && !live(video) ? video.duration : null });
+    }
     if (n % 5 === 0 && canReport()) tell({ t: 'beat', st: state() });
   }
 
@@ -99,6 +112,10 @@
     if (e.type === 'loadedmetadata' || e.type === 'emptied') {
       synced = held = false;
       sync = null;
+      return;
+    }
+    if (e.type === 'seeking') {
+      if (now() - lastInput < 0.6) handSeek = true;
       return;
     }
     if (e.type === 'seeked') {
@@ -110,6 +127,8 @@
     pending = setTimeout(check, 80);
   }
 
+  function onInput() { lastInput = now(); }
+
   const expected = () => (sync.paused ? sync.time : sync.time + (now() - sync.at) * sync.rate);
 
   // Something changed in the player: was it the user or this script?
@@ -120,8 +139,10 @@
     held = video.seeking;
     if (held) return; // seeked will call this again
     pendingSeek = false;
+    const skipped = handSeek;
+    handSeek = false;
     const byHand = gesture();
-    if (!synced && !byHand) return;
+    if (!synced) return; // where the others are comes first: this player may be at the very beginning
 
     if (unlock && sync && !video.paused) { // pressed play in the player instead of the hint: catch up
       hideUnlock();
@@ -134,37 +155,50 @@
     else if (video.playbackRate !== sync.rate) why = 'rate';
     if (!why) return;
 
-    if (!byHand && now() < graceUntil && sync) return apply({ ...sync, time: expected(), age: 0 }, true);
+    const starting = now() < graceUntil;
+    if (starting && (!byHand || (why === 'seek' && !skipped))) return apply({ ...sync, time: expected(), age: 0 }, true);
     const st = state();
-    sync = { paused: st.paused, time: st.time, rate: st.rate, at: now() };
-    synced = true;
+    // The user pressed play or pause, but where a player that has just started stands is not their choice
+    if (starting && why !== 'seek' && canSeek(sync) && Math.abs(st.time - expected()) > 1.5) st.time = seekTo(expected());
+    sync = { paused: st.paused, time: st.time, rate: st.rate, dur: st.dur ?? undefined, at: now() };
     hideUnlock();
     tell({ t: 'act', st, why, gesture: byHand, score: score(video) });
   }
 
+  // Different lengths mean another version of the video, so seeking would be wrong
+  const canSeek = (st) => !NO_SEEK && !live(video) && st.dur !== null && (st.dur === undefined || Math.abs(st.dur - video.duration) < 5);
+
+  function seekTo(time) {
+    lastFix = now();
+    selfSeek = Math.min(time, video.duration);
+    video.currentTime = selfSeek;
+    return selfSeek;
+  }
+
   async function apply(st, force) {
     if (!video || ad() || video.readyState < 1) return;
+    if (!live(video) && isAd(video.duration, st.dur)) return;
     const first = !synced;
-    if (first) graceUntil = now() + 4;
+    const press = first && wish && st.paused && !video.paused; // pressed play while the others are paused
+    if (first) {
+      graceUntil = now() + 4;
+      graceEnd = now() + 20;
+    }
     synced = true;
+    wish = false;
     const target = st.paused ? st.time : st.time + st.age * st.rate;
-    sync = { paused: st.paused, time: target, rate: st.rate, at: now() };
-
-    // Different lengths mean an ad or another version, so seeking would be wrong
-    const sameLength = st.dur == null || live(video) || Math.abs(st.dur - video.duration) < 5;
-    const canSeek = !NO_SEEK && !live(video) && st.dur !== null && sameLength;
+    if (press) st = { ...st, paused: false };
+    sync = { paused: st.paused, time: target, rate: st.rate, dur: st.dur, at: now() };
 
     if (video.playbackRate !== st.rate) video.playbackRate = st.rate;
-    if (canSeek && !st.stalled) {
+    if (canSeek(st) && (first || !st.stalled)) {
       const drift = Math.abs(video.currentTime - target);
-      const strict = force || first || st.paused;
+      const strict = force || first || rough || st.paused;
       const buffering = !video.paused && video.readyState < 3;
-      if (drift > (strict ? 0.35 : 1.5) && (strict || (!buffering && now() - lastFix > 8))) {
-        lastFix = now();
-        selfSeek = Math.min(target, video.duration);
-        video.currentTime = selfSeek;
-      }
+      if (drift > (strict ? 0.35 : 1.5) && (strict || (!buffering && now() - lastFix > 8))) seekTo(target);
+      rough = !!st.stalled;
     }
+    if (press) return tell({ t: 'act', st: { ...state(), time: target }, why: 'play', gesture: true, score: score(video) });
     if (st.paused && !video.paused) video.pause();
     if (st.paused) hideUnlock();
     if (!st.paused && video.paused && !video.ended) {
@@ -306,12 +340,14 @@
       if (!unlock) notice({ why: m.why, who: m.who, what: ui.what });
       return;
     }
-    if (m.t === 'report') { if (canReport()) tell({ t: 'beat', st: state() }); return; }
+    if (m.t === 'report') { tell(canReport() ? { t: 'beat', st: state() } : { t: 'busy' }); return; }
     if (m.t === 'begin') {
       if (!video || synced) return;
       synced = true;
+      wish = false;
       sync = { paused: video.paused, time: video.currentTime, rate: video.playbackRate, at: now() };
-      tell({ t: 'beat', st: state() });
+      if (m.lead) tell({ t: 'act', st: state(), why: video.paused ? 'pause' : 'play', gesture: true, score: score(video) });
+      else tell({ t: 'beat', st: state() });
       return;
     }
     if (m.t === 'apply') {
@@ -327,6 +363,7 @@
     video = null;
     synced = false;
     chrome.runtime.onMessage.addListener(onMessage);
+    for (const e of INPUTS) window.addEventListener(e, onInput, { capture: true, passive: true });
     timer = setInterval(loop, 1000);
     loop();
   }
@@ -336,6 +373,7 @@
     on = false;
     clearInterval(timer);
     if (video) for (const e of EVENTS) video.removeEventListener(e, onEvent);
+    for (const e of INPUTS) window.removeEventListener(e, onInput, { capture: true });
     video = null;
     host?.remove();
     host = null;

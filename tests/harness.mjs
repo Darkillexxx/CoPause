@@ -10,10 +10,19 @@ import { chromium } from 'playwright';
 import { WebSocketServer, createWebSocketStream } from 'ws';
 
 const EXTENSION = fileURLToPath(new URL('../extension', import.meta.url));
-const FILM = fileURLToPath(new URL('fixtures/film.webm', import.meta.url));
+const FILMS = { '/film.webm': 'film.webm', '/ad.webm': 'ad.webm' };
+for (const [path, file] of Object.entries(FILMS)) FILMS[path] = fileURLToPath(new URL(`fixtures/${file}`, import.meta.url));
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const player = (attrs = 'controls') => `<video src="/film.webm" ${attrs} style="width:640px;display:block"></video>`;
+const lazy = (begin) => `<h1>Click to load</h1><div id="stage" style="width:640px;height:360px;background:#222"></div><script>
+  document.querySelector('#stage').addEventListener('click', (e) => {
+    const v = document.createElement('video');
+    v.controls = true;
+    v.style.cssText = 'width:640px;height:360px;display:block';
+    e.currentTarget.replaceChildren(v);
+    ${begin}
+  }, { once: true });</script>`;
 const PAGES = {
   '/': `<h1>First</h1>${player()}<p><a href="/second">Next</a></p>`,
   '/second': `<h1>Second</h1>${player('controls autoplay')}`,
@@ -27,13 +36,21 @@ const PAGES = {
     const c = document.querySelector('canvas'), v = document.querySelector('video'), x = c.getContext('2d');
     setInterval(() => { x.fillStyle = '#' + Math.random().toString(16).slice(2, 8); x.fillRect(0, 0, 640, 360); }, 50);
     v.srcObject = c.captureStream(20);</script>`,
+  // Players that do nothing until a click, as on many film sites
+  '/lazy': lazy("v.src = '/film.webm'; v.play();"),
+  // The same, and shortly after the start the site moves the film to where it wants to begin
+  '/restart': lazy("v.src = '/film.webm'; v.play(); v.addEventListener('playing', () => setTimeout(() => { v.currentTime = 0; }, 700), { once: true });"),
+  // An ad in the same player before the film
+  '/ads': lazy("v.src = '/ad.webm'; v.play(); v.addEventListener('ended', () => { v.src = '/film.webm'; v.play(); }, { once: true });"),
+  '/skip': `<h1>Skip</h1>${player()}<button onclick="document.querySelector('video').currentTime += 20">Skip 20 seconds</button>`,
   '/empty': '<h1>No video here</h1>'
 };
 
 export async function startSite(pages = PAGES) {
   const server = createServer((req, res) => {
     const { pathname, search } = new URL(req.url, 'http://x');
-    if (pathname === '/film.webm') {
+    const FILM = FILMS[pathname];
+    if (FILM) {
       const size = statSync(FILM).size;
       const [, from, to] = /bytes=(\d+)-(\d*)/.exec(req.headers.range ?? '') ?? [];
       const start = Number(from ?? 0), end = to ? Number(to) : size - 1;
